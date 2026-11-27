@@ -1,0 +1,749 @@
+import { useEffect, useState } from 'react'
+import { supabase } from './supabase'
+import { exportarRifa, exportarCaja } from './exportar'
+import logo from './logo.js'
+
+const fmt = (n) => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+const money = (n) => '$' + fmt(n)
+
+// Campo de dinero: muestra los puntos de miles mientras se escribe (37000 se ve 37.000)
+const normalizar = (v) => { const n = Number(v); return n > 0 && n < 1000 ? n * 1000 : n }
+function Dinero({ value, onChange, ...resto }) {
+  return (
+    <span className="dinero">
+      <input {...resto} inputMode="numeric" autoComplete="off" value={value === '' ? '' : fmt(value)}
+        onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 10))}
+        onBlur={() => { if (value !== '') onChange(String(normalizar(value))) }} />
+    </span>
+  )
+}
+const pad = (n) => String(n).padStart(3, '0')
+const ESTADO = { libre: 'Libre', reservada: 'Reservada', con_abono: 'Con abono', cancelada: 'Cancelada', anulada: 'Anulada' }
+
+function Marca({ claro }) {
+  // Pantallas de entrada: logo grande. Encabezado: insignia pequeña junto al nombre.
+  if (!claro) return <img src={logo} alt="Rifas y Sorteos" className="logo-g" />
+  return (
+    <div className="marca-h">
+      <img src={logo} alt="" className="logo-h" />
+      <div className="marca claro"><span className="marca-n">Rifas y Sorteos</span></div>
+    </div>
+  )
+}
+
+function Login() {
+  const [email, setEmail] = useState('')
+  const [pass, setPass] = useState('')
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [ver, setVer] = useState(false)
+
+  async function entrar(e) {
+    e.preventDefault()
+    setBusy(true); setErr('')
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password: pass })
+    if (error) { setErr('El correo o la contraseña no coinciden.'); setBusy(false); return }
+    const { data: p } = await supabase.from('perfiles').select('activo').eq('id', data.user.id).single()
+    if (!p?.activo) {
+      await supabase.auth.signOut()
+      setErr('Tu usuario aún no está activado. Pídele al administrador que lo active.')
+      setBusy(false); return
+    }
+    setBusy(false)
+  }
+
+  return (
+    <div className="login">
+      <form className="login-card" onSubmit={entrar}>
+        <Marca />
+        <h1>Bienvenida</h1>
+        <label>Correo<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="username" /></label>
+        <label>Contraseña
+          <span className="clave">
+            <input type={ver ? 'text' : 'password'} value={pass} onChange={(e) => setPass(e.target.value)} required autoComplete="current-password" />
+            <button type="button" onClick={() => setVer(!ver)} aria-pressed={ver}>{ver ? 'Ocultar' : 'Mostrar'}</button>
+          </span>
+        </label>
+        {err && <p className="error">{err}</p>}
+        <button className="btn" disabled={busy}>{busy ? 'Entrando…' : 'Entrar'}</button>
+      </form>
+    </div>
+  )
+}
+
+function NuevaRifa({ cerrar, listo }) {
+  const [f, setF] = useState({ nombre: '', premio: '', loteria: '', fecha_sorteo: '', precio_boleta: '', total_boletas: '1000' })
+  const [err, setErr] = useState('')
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
+  async function crear(e) {
+    e.preventDefault()
+    const { error } = await supabase.from('rifas').insert({
+      nombre: f.nombre, premio: f.premio || null, loteria: f.loteria || null,
+      fecha_sorteo: f.fecha_sorteo || null, precio_boleta: normalizar(f.precio_boleta), total_boletas: Number(f.total_boletas),
+    })
+    if (error) setErr(error.message); else listo()
+  }
+  return (
+    <div className="velo" onClick={cerrar}>
+      <form className="hoja" onClick={(e) => e.stopPropagation()} onSubmit={crear}>
+        <h2>Nueva rifa</h2>
+        <p className="nota">Al crearla se generan automáticamente las boletas, desde la 001 hasta la cantidad que indiques.</p>
+        <label>Nombre de la rifa<input value={f.nombre} onChange={set('nombre')} required /></label>
+        <label>Premio<input value={f.premio} onChange={set('premio')} /></label>
+        <label>Lotería con la que se juega<input value={f.loteria} onChange={set('loteria')} /></label>
+        <div className="dos">
+          <label>Fecha del sorteo<input type="date" value={f.fecha_sorteo} onChange={set('fecha_sorteo')} /></label>
+          <label>Valor de la boleta (escribe 75 para $75.000)<Dinero value={f.precio_boleta} onChange={(v) => setF({ ...f, precio_boleta: v })} placeholder="75.000" required /></label>
+        </div>
+        <label>Cantidad de boletas (de 1 a 10.000)<input type="number" min="1" max="10000" value={f.total_boletas} onChange={set('total_boletas')} required /></label>
+        {err && <p className="error">{err}</p>}
+        <div className="acciones"><button type="button" className="btn sec" onClick={cerrar}>Cancelar</button><button className="btn">Crear rifa</button></div>
+      </form>
+    </div>
+  )
+}
+
+function Rifas({ perfil, abrir }) {
+  const [lista, setLista] = useState(null)
+  const [nueva, setNueva] = useState(false)
+  const cargar = () => supabase.from('resumen_rifas').select('*').then(({ data }) => setLista(data || []))
+  useEffect(() => { cargar() }, [])
+  return (
+    <main className="pagina">
+      <div className="titulo">
+        <h1>Mis rifas</h1>
+        {perfil.rol === 'admin' && <button className="btn" onClick={() => setNueva(true)}>Nueva rifa</button>}
+      </div>
+      {lista === null && <p className="nota">Cargando…</p>}
+      {lista && lista.length === 0 && <p className="vacio">Todavía no hay rifas. {perfil.rol === 'admin' ? 'Crea la primera con el botón de arriba.' : 'El administrador debe crear la primera.'}</p>}
+      <div className="rifas">
+        {lista?.map((r) => (
+          <button key={r.rifa_id} className="rifa" onClick={() => abrir(r.rifa_id)}>
+            <span className="rifa-n">{r.nombre}</span>
+            <span className="barra"><i style={{ width: (r.vendidas / r.total_boletas) * 100 + '%' }} /></span>
+            <span className="rifa-d">{r.vendidas} de {r.total_boletas} boletas vendidas</span>
+            <span className="rifa-d">{r.libres} libres, {r.canceladas} canceladas</span>
+          </button>
+        ))}
+      </div>
+      {nueva && <NuevaRifa cerrar={() => setNueva(false)} listo={() => { setNueva(false); cargar() }} />}
+    </main>
+  )
+}
+
+function Boleta({ id, r, perfil, cerrar, recargar }) {
+  const [b, setB] = useState(null)
+  const [pagos, setPagos] = useState([])
+  const [f, setF] = useState({ nombre: '', apellido: '', cedula: '', celular: '' })
+  const [valor, setValor] = useState('')
+  const [metodo, setMetodo] = useState('efectivo')
+  const [err, setErr] = useState('')
+
+  const refrescar = async () => {
+    const { data } = await supabase.from('boletas').select('*').eq('id', id).single()
+    setB(data)
+    setF({ nombre: data.nombre || '', apellido: data.apellido || '', cedula: data.cedula || '', celular: data.celular || '' })
+    const p = await supabase.from('pagos').select('*').eq('boleta_id', id).order('numero_pago')
+    setPagos(p.data || [])
+  }
+  useEffect(() => { refrescar() }, [id])
+  if (!b) return null
+
+  const activos = pagos.filter((p) => !p.anulado)
+  const pagado = activos.reduce((s, p) => s + Number(p.valor), 0)
+  const pendiente = Number(b.precio) - pagado
+  const siguiente = activos.some((p) => p.numero_pago === 1) ? 2 : 1
+  const sugerido = siguiente === 1 ? Math.ceil(b.precio / 2) : pendiente
+  const anulada = b.estado === 'anulada'
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
+
+  async function guardar(e) {
+    e.preventDefault(); setErr('')
+    const { error } = await supabase.from('boletas').update(f).eq('id', id)
+    if (error) setErr(error.message); else { await refrescar(); recargar() }
+  }
+  async function pagar(e) {
+    e.preventDefault(); setErr('')
+    const v = normalizar(valor)
+    if (!v) { setErr('Escribe el valor del pago.'); return }
+    if (v > pendiente) { setErr(`El pago no puede superar lo que falta (${money(pendiente)}).`); return }
+    const { error } = await supabase.from('pagos').insert({
+      boleta_id: id, numero_pago: siguiente, valor: v, metodo,
+    })
+    if (error) setErr(error.message); else { setValor(''); await refrescar(); recargar() }
+  }
+  async function anular() {
+    if (!window.confirm('¿Anular esta boleta? Quedará registrado quién lo hizo.')) return
+    const { error } = await supabase.from('boletas').update({ estado: 'anulada' }).eq('id', id)
+    if (error) setErr(error.message); else { await refrescar(); recargar() }
+  }
+
+  return (
+    <div className="velo" onClick={cerrar}>
+      <div className="hoja" onClick={(e) => e.stopPropagation()}>
+        <div className="hoja-cab">
+          <h2>Boleta <span className="num">{pad(b.numero)}</span></h2>
+          <span className={'sello ' + b.estado}>{ESTADO[b.estado]}</span>
+        </div>
+        <form onSubmit={guardar}>
+          <div className="dos">
+            <label>Nombre<input value={f.nombre} onChange={set('nombre')} required disabled={anulada} /></label>
+            <label>Apellido<input value={f.apellido} onChange={set('apellido')} required disabled={anulada} /></label>
+          </div>
+          <div className="dos">
+            <label>Cédula<input inputMode="numeric" value={f.cedula} onChange={set('cedula')} required disabled={anulada} /></label>
+            <label>Celular<input inputMode="tel" value={f.celular} onChange={set('celular')} required disabled={anulada} /></label>
+          </div>
+          {!anulada && <button className="btn sec">Guardar datos del comprador</button>}
+        </form>
+
+        <div className="pagos">
+          <h3>Pagos</h3>
+          <p className="nota">Valor de la boleta {money(b.precio)} · Pagado {money(pagado)} · Falta {money(pendiente)}</p>
+          {activos.map((p) => (
+            <div className="pago" key={p.id}>
+              <span>Pago {p.numero_pago}</span>
+              <span>{money(p.valor)}</span>
+              <span>{p.metodo === 'efectivo' ? 'Efectivo' : 'Transferencia'}</span>
+              <span className="nota">{new Date(p.fecha).toLocaleDateString('es-CO')}</span>
+            </div>
+          ))}
+          {!anulada && b.nombre && pendiente > 0 && activos.length < 2 && (
+            <form onSubmit={pagar} className="nuevo-pago">
+              <label>Valor del pago {siguiente} (escribe 12 para $12.000)
+                <Dinero value={valor} onChange={setValor} placeholder={fmt(sugerido)} required />
+              </label>
+              <div className="acciones atajos">
+                {siguiente === 1 && Math.ceil(b.precio / 2) < pendiente && <button type="button" className="btn sec peq2" onClick={() => setValor(String(Math.ceil(b.precio / 2)))}>Mitad ({money(Math.ceil(b.precio / 2))})</button>}
+                <button type="button" className="btn sec peq2" onClick={() => setValor(String(pendiente))}>Saldo completo ({money(pendiente)})</button>
+              </div>
+              <label>Forma de pago
+                <select value={metodo} onChange={(e) => setMetodo(e.target.value)}>
+                  <option value="efectivo">Efectivo</option>
+                  <option value="transferencia">Transferencia</option>
+                </select>
+              </label>
+              <button className="btn">Registrar pago {siguiente}</button>
+            </form>
+          )}
+          {!anulada && !b.nombre && <p className="nota">Guarda primero los datos del comprador para poder registrar pagos.</p>}
+        </div>
+
+        {err && <p className="error">{err}</p>}
+        <div className="acciones">
+          {perfil.rol === 'admin' && !anulada && <button className="btn peligro" onClick={anular}>Anular boleta</button>}
+          <button className="btn sec" onClick={cerrar}>Cerrar</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Notas({ rifaId, perfil }) {
+  const [lista, setLista] = useState([])
+  const [texto, setTexto] = useState('')
+  const [err, setErr] = useState('')
+  const cargar = () => supabase.from('notas_rifa').select('*').eq('rifa_id', rifaId).order('creado_en', { ascending: false }).then(({ data }) => setLista(data || []))
+  useEffect(() => { cargar() }, [rifaId])
+  async function agregar(e) {
+    e.preventDefault(); setErr('')
+    const { error } = await supabase.from('notas_rifa').insert({ rifa_id: rifaId, texto })
+    if (error) setErr(error.message); else { setTexto(''); cargar() }
+  }
+  async function borrar(id) {
+    if (!window.confirm('¿Eliminar esta nota?')) return
+    const { error } = await supabase.from('notas_rifa').delete().eq('id', id)
+    if (error) setErr(error.message); else cargar()
+  }
+  return (
+    <details className="notas">
+      <summary>Notas de la rifa ({lista.length})</summary>
+      <form onSubmit={agregar}>
+        <textarea rows={3} maxLength={1000} placeholder="Escribe un detalle para acordarte…" value={texto} onChange={(e) => setTexto(e.target.value)} required />
+        <button className="btn sec peq2" disabled={!texto.trim()}>Agregar nota</button>
+      </form>
+      {err && <p className="error">{err}</p>}
+      {lista.map((n) => (
+        <div className="nota-item" key={n.id}>
+          <p>{n.texto}</p>
+          <span className="nota">{n.autor || 'Usuario'}, {cuando(n.creado_en)}</span>
+          {perfil.rol === 'admin' && <button className="enlace" onClick={() => borrar(n.id)}>Eliminar</button>}
+        </div>
+      ))}
+    </details>
+  )
+}
+
+function Cantidad({ r, cerrar, listo }) {
+  const [n, setN] = useState(String(r.total_boletas))
+  const [err, setErr] = useState('')
+  async function guardar(e) {
+    e.preventDefault(); setErr('')
+    const { error } = await supabase.rpc('cambiar_cantidad_boletas', { p_rifa: r.rifa_id, p_total: Number(n) })
+    if (error) setErr(error.message); else listo()
+  }
+  return (
+    <div className="velo" onClick={cerrar}>
+      <form className="hoja" onClick={(e) => e.stopPropagation()} onSubmit={guardar}>
+        <h2>Cantidad de boletas</h2>
+        <p className="nota">Hoy la rifa tiene {r.total_boletas} boletas (de la 001 a la {pad(r.total_boletas)}). Si aumentas, se agregan boletas nuevas al final. Si reduces, se quitan las últimas, y solo si todavía están libres.</p>
+        <label>Nueva cantidad<input type="number" min="1" max="10000" value={n} onChange={(e) => setN(e.target.value)} required autoFocus /></label>
+        {err && <p className="error">{err}</p>}
+        <div className="acciones"><button type="button" className="btn sec" onClick={cerrar}>Cancelar</button><button className="btn">Guardar</button></div>
+      </form>
+    </div>
+  )
+}
+
+function EliminarRifa({ r, cerrar, listo }) {
+  const [txt, setTxt] = useState('')
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  async function eliminar(e) {
+    e.preventDefault(); setBusy(true); setErr('')
+    const { error } = await supabase.rpc('eliminar_rifa', { p_rifa: r.rifa_id })
+    if (error) { setErr(error.message); setBusy(false) } else listo()
+  }
+  return (
+    <div className="velo" onClick={cerrar}>
+      <form className="hoja" onClick={(e) => e.stopPropagation()} onSubmit={eliminar}>
+        <h2>Eliminar rifa</h2>
+        <p>Vas a eliminar <b>{r.nombre}</b> con todas sus boletas, pagos y notas. Esto no se puede deshacer.</p>
+        {r.vendidas > 0 && <p className="error">Esta rifa tiene {r.vendidas} boletas vendidas y {money(r.recaudado)} recaudados.</p>}
+        <p className="nota">Queda un resumen en el Historial de cambios con quién la eliminó, cuándo y los datos de las boletas vendidas.</p>
+        <label>Para confirmar, escribe el nombre exacto de la rifa<input value={txt} onChange={(e) => setTxt(e.target.value)} autoComplete="off" autoFocus /></label>
+        {err && <p className="error">{err}</p>}
+        <div className="acciones">
+          <button type="button" className="btn sec" onClick={cerrar}>Cancelar</button>
+          <button className="btn peligro lleno" disabled={busy || txt.trim() !== r.nombre.trim()}>{busy ? 'Eliminando…' : 'Eliminar para siempre'}</button>
+        </div>
+      </form>
+    </div>
+  )
+}
+
+function Rifa({ id, perfil, volver }) {
+  const [r, setR] = useState(null)
+  const [bol, setBol] = useState([])
+  const [q, setQ] = useState('')
+  const [sel, setSel] = useState(null)
+  const [cant, setCant] = useState(false)
+  const [elim, setElim] = useState(false)
+  const [exportando, setExportando] = useState(false)
+  async function exportar() {
+    setExportando(true)
+    try { await exportarRifa(id) } catch (e) { window.alert('No se pudo exportar: ' + e.message) }
+    setExportando(false)
+  }
+  const cargar = async () => {
+    const a = await supabase.from('resumen_rifas').select('*').eq('rifa_id', id).single()
+    let caja = {}
+    if (perfil.rol === 'admin') {
+      const c = await supabase.from('caja_rifas').select('*').eq('rifa_id', id).maybeSingle()
+      caja = c.data || {}
+    }
+    setR({ ...a.data, ...caja })
+    const todas = []
+    for (let i = 0; ; i += 1000) {
+      const { data } = await supabase.from('boletas').select('id,numero,estado,nombre,apellido,cedula').eq('rifa_id', id).order('numero').range(i, i + 999)
+      if (!data) break
+      todas.push(...data)
+      if (data.length < 1000) break
+    }
+    setBol(todas)
+  }
+  useEffect(() => { cargar() }, [id])
+  if (!r) return <main className="pagina"><p className="nota">Cargando…</p></main>
+
+  const t = q.trim().toLowerCase()
+  const vis = t ? bol.filter((b) => pad(b.numero).includes(t) || [b.nombre, b.apellido, b.cedula].some((x) => x && x.toLowerCase().includes(t))) : bol
+  return (
+    <main className="pagina">
+      <button className="volver" onClick={volver}>‹ Mis rifas</button>
+      <div className="titulo cab-rifa">
+        <div><h1>{r.nombre}</h1><span className="nota">{r.total_boletas} boletas, cada una de {money(r.precio_boleta)}</span></div>
+        {perfil.rol === 'admin' && (
+          <div className="acciones">
+            <button className="btn sec peq2" onClick={exportar} disabled={exportando}>{exportando ? 'Preparando…' : 'Exportar a Excel'}</button>
+            <button className="btn sec peq2" onClick={() => setCant(true)}>Cambiar cantidad</button>
+            <button className="btn peligro peq2" onClick={() => setElim(true)}>Eliminar rifa</button>
+          </div>
+        )}
+      </div>
+      <div className="caja">
+        <div><b>{r.vendidas}</b><span>Vendidas</span></div>
+        <div><b>{r.libres}</b><span>Libres</span></div>
+        <div><b>{r.canceladas}</b><span>Canceladas</span></div>
+      </div>
+      {perfil.rol === 'admin' && (
+        <div className="caja">
+          <div><b>{money(r.recaudado)}</b><span>Recaudado</span></div>
+          <div><b>{money(r.efectivo)}</b><span>En efectivo</span></div>
+          <div><b>{money(r.transferencia)}</b><span>Por transferencia</span></div>
+          <div><b>{money(r.por_cobrar)}</b><span>Por cobrar</span></div>
+        </div>
+      )}
+      <Notas rifaId={id} perfil={perfil} />
+      <input className="buscar" placeholder="Buscar por número, nombre o cédula" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="leyenda">
+        {['libre', 'reservada', 'con_abono', 'cancelada', 'anulada'].map((e) => <span key={e}><i className={'t ' + e} />{ESTADO[e]}</span>)}
+      </div>
+      <div className="grilla">
+        {vis.map((b) => <button key={b.id} className={'t ' + b.estado} title={b.nombre ? `${b.nombre} ${b.apellido || ''}` : 'Libre'} onClick={() => setSel(b.id)}>{pad(b.numero)}</button>)}
+      </div>
+      {vis.length === 0 && <p className="vacio">No hay boletas que coincidan con la búsqueda.</p>}
+      {elim && <EliminarRifa r={r} cerrar={() => setElim(false)} listo={volver} />}
+      {cant && <Cantidad r={r} cerrar={() => setCant(false)} listo={() => { setCant(false); cargar() }} />}
+      {sel && <Boleta id={sel} r={r} perfil={perfil} cerrar={() => setSel(null)} recargar={cargar} />}
+    </main>
+  )
+}
+
+const cuando = (f) => new Date(f).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' })
+const disp = (ua = '') => {
+  const so = /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iPhone' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : 'Otro'
+  const nav = /Edg\//.test(ua) ? 'Edge' : /Firefox/.test(ua) ? 'Firefox' : /Chrome/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : ''
+  return nav ? `${so}, ${nav}` : so
+}
+async function llamar(accion, datos) {
+  const { data, error } = await supabase.functions.invoke('admin-usuarios', { body: { accion, ...datos } })
+  if (error) {
+    let m = 'No se pudo completar la acción.'
+    try { const j = await error.context.json(); m = j.error || m } catch { /* sin detalle */ }
+    throw new Error(m)
+  }
+  return data
+}
+const describir = (a) => {
+  const d = a.despues || {}, p = a.antes || {}
+  if (a.operacion === 'ELIMINAR_USUARIO') return `Eliminó al usuario ${p.nombre || p.email} (${p.email})`
+  if (a.operacion === 'ELIMINAR_RIFA') return `Eliminó la rifa ${p.nombre} (${d.boletas_vendidas} boletas vendidas, ${money(d.recaudado)} recaudados)`
+  if (a.tabla === 'pagos') return a.operacion === 'INSERT' ? `Registró el pago ${d.numero_pago} por ${money(d.valor)} (${d.metodo})` : d.anulado && !p.anulado ? 'Anuló un pago' : 'Modificó un pago'
+  if (a.tabla === 'boletas') return d.estado !== p.estado ? `Boleta ${pad(d.numero)}: pasó de ${ESTADO[p.estado]} a ${ESTADO[d.estado]}` : `Actualizó los datos de la boleta ${pad(d.numero)}`
+  if (a.tabla === 'rifas') return a.operacion === 'INSERT' ? `Creó la rifa ${d.nombre}` : `Modificó la rifa ${d.nombre}`
+  if (a.tabla === 'perfiles') {
+    if (a.operacion === 'INSERT') return `Se creó el usuario ${d.email}`
+    if (d.activo !== p.activo) return `${d.activo ? 'Activó' : 'Desactivó'} al usuario ${d.email}`
+    if (d.rol !== p.rol) return `Cambió el rol de ${d.email} a ${d.rol === 'admin' ? 'administrador' : 'vendedor'}`
+    return `Actualizó al usuario ${d.email}`
+  }
+  if (a.tabla === 'notas_rifa') return a.operacion === 'INSERT' ? 'Agregó una nota a una rifa' : 'Eliminó una nota de una rifa'
+  if (a.tabla === 'configuracion') return 'Cambió el correo de avisos'
+  return a.operacion + ' en ' + a.tabla
+}
+
+function Usuarios({ yo }) {
+  const vacio = { nombre: '', email: '', password: '', rol: 'vendedor' }
+  const [lista, setLista] = useState(null)
+  const [f, setF] = useState(vacio)
+  const [msg, setMsg] = useState('')
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const cargar = () => supabase.from('perfiles').select('*').order('creado_en').then(({ data }) => setLista(data || []))
+  useEffect(() => { cargar() }, [])
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
+  async function accion(fn) {
+    setErr(''); setMsg('')
+    try { await fn(); await cargar() } catch (e) { setErr(e.message) }
+  }
+  const cambiar = (u, cambio) => accion(async () => {
+    const { error } = await supabase.from('perfiles').update(cambio).eq('id', u.id)
+    if (error) throw error
+  })
+  async function crear(e) {
+    e.preventDefault(); setBusy(true)
+    await accion(async () => { await llamar('crear', f); setF(vacio); setMsg('Usuario creado. Ya puede entrar y configurar su código de verificación.') })
+    setBusy(false)
+  }
+  const restablecer = (u) => window.confirm(`¿Restablecer la verificación de ${u.nombre || u.email}? Tendrá que configurar su celular otra vez.`) &&
+    accion(async () => { await llamar('restablecer_verificacion', { userId: u.id }); setMsg('Verificación restablecida.') })
+
+  const eliminar = (u) => window.confirm(`¿Eliminar a ${u.nombre || u.email} (${u.email})? Ya no podrá entrar al sistema. Lo que registró (pagos, notas, cambios) se conserva en el historial.`) &&
+    accion(async () => { await llamar('eliminar', { userId: u.id }); setMsg('Usuario eliminado.') })
+
+  return (
+    <div className="bloque">
+      {msg && <p className="ok">{msg}</p>}
+      {err && <p className="error">{err}</p>}
+      {lista === null && <p className="nota">Cargando…</p>}
+      {lista?.map((u) => (
+        <div className="usuario" key={u.id}>
+          <div><b>{u.nombre || 'Sin nombre'}</b><span className="nota">{u.email}</span></div>
+          <select value={u.rol} disabled={u.id === yo.id} onChange={(e) => cambiar(u, { rol: e.target.value })}>
+            <option value="vendedor">Vendedor</option><option value="admin">Administrador</option>
+          </select>
+          <span className={'sello ' + (u.activo ? 'cancelada' : 'anulada')}>{u.activo ? 'Activo' : 'Inactivo'}</span>
+          {u.id !== yo.id && (
+            <div className="acciones">
+              <button className="btn sec peq2" onClick={() => cambiar(u, { activo: !u.activo })}>{u.activo ? 'Desactivar' : 'Activar'}</button>
+              <button className="btn sec peq2" onClick={() => restablecer(u)}>Restablecer verificación</button>
+              <button className="btn peligro peq2" onClick={() => eliminar(u)}>Eliminar usuario</button>
+            </div>
+          )}
+        </div>
+      ))}
+      <form className="hoja plana" onSubmit={crear}>
+        <h3>Crear usuario</h3>
+        <div className="dos">
+          <label>Nombre<input value={f.nombre} onChange={set('nombre')} required /></label>
+          <label>Correo<input type="email" value={f.email} onChange={set('email')} required /></label>
+        </div>
+        <div className="dos">
+          <label>Contraseña (mínimo 8 caracteres)<input type="text" minLength={8} value={f.password} onChange={set('password')} required autoComplete="off" /></label>
+          <label>Rol<select value={f.rol} onChange={set('rol')}><option value="vendedor">Vendedor</option><option value="admin">Administrador</option></select></label>
+        </div>
+        <button className="btn" disabled={busy}>{busy ? 'Creando…' : 'Crear usuario'}</button>
+      </form>
+    </div>
+  )
+}
+
+function Ingresos() {
+  const [filas, setFilas] = useState(null)
+  const [correo, setCorreo] = useState('')
+  const [msg, setMsg] = useState('')
+  const [aviso, setAviso] = useState(null)
+  const [probando, setProbando] = useState(false)
+  async function probar() {
+    setProbando(true); setAviso(null)
+    const { data, error } = await supabase.functions.invoke('avisar-ingreso', { body: { prueba: true } })
+    setProbando(false)
+    if (error) setAviso({ ok: false, t: 'No se pudo enviar la prueba.' })
+    else if (data?.enviado) setAviso({ ok: true, t: `Correo de prueba enviado a ${data.a}. Revisa la bandeja de entrada y también el spam.` })
+    else setAviso({ ok: false, t: 'No se pudo enviar: ' + (data?.motivo || 'sin detalle') })
+  }
+  useEffect(() => {
+    supabase.from('bitacora_ingresos').select('*').order('fecha', { ascending: false }).limit(100).then(({ data }) => setFilas(data || []))
+    supabase.from('configuracion').select('valor').eq('clave', 'correo_avisos').single().then(({ data }) => setCorreo(data?.valor || ''))
+  }, [])
+  async function guardar(e) {
+    e.preventDefault()
+    const { error } = await supabase.from('configuracion').update({ valor: correo.trim() }).eq('clave', 'correo_avisos')
+    setMsg(error ? error.message : 'Correo de avisos actualizado.')
+  }
+  return (
+    <div className="bloque">
+      <form className="hoja plana" onSubmit={guardar}>
+        <h3>Correo que recibe los avisos de ingreso</h3>
+        <label>Correo<input type="email" value={correo} onChange={(e) => setCorreo(e.target.value)} required /></label>
+        {msg && <p className="ok">{msg}</p>}
+        <div className="acciones atajos">
+          <button className="btn sec">Guardar correo</button>
+          <button type="button" className="btn sec" onClick={probar} disabled={probando}>{probando ? 'Enviando…' : 'Enviar correo de prueba'}</button>
+        </div>
+        {aviso && <p className={aviso.ok ? 'ok' : 'error'}>{aviso.t}</p>}
+      </form>
+      <h3>Últimos ingresos</h3>
+      {filas === null && <p className="nota">Cargando…</p>}
+      {filas?.length === 0 && <p className="vacio">Aún no hay ingresos registrados.</p>}
+      {filas?.map((r) => (
+        <div className="fila" key={r.id}>
+          <span>{cuando(r.fecha)}</span><b>{r.email}</b><span className="nota">{disp(r.dispositivo)}</span>
+          <span className="nota">{r.notificado ? 'Aviso enviado' : 'Sin aviso'}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function Cambios() {
+  const [filas, setFilas] = useState(null)
+  const [nombres, setNombres] = useState({})
+  const [eliminados, setEliminados] = useState({})
+  useEffect(() => {
+    supabase.from('perfiles').select('id,nombre,email').then(({ data }) => setNombres(Object.fromEntries((data || []).map((p) => [p.id, p.nombre || p.email]))))
+    supabase.from('auditoria').select('registro_id,antes').eq('operacion', 'ELIMINAR_USUARIO').limit(200).then(({ data }) =>
+      setEliminados(Object.fromEntries((data || []).map((r) => [r.registro_id, (r.antes?.nombre || r.antes?.email || 'Usuario') + ' (eliminado)']))))
+    supabase.from('auditoria').select('*').order('fecha', { ascending: false }).limit(100).then(({ data }) => setFilas(data || []))
+  }, [])
+  return (
+    <div className="bloque">
+      <p className="nota">Cada cambio queda guardado con quién lo hizo y cuándo. Aquí se ven los últimos 100.</p>
+      {filas === null && <p className="nota">Cargando…</p>}
+      {filas?.length === 0 && <p className="vacio">Aún no hay cambios registrados.</p>}
+      {filas?.map((a) => (
+        <div className="fila" key={a.id}>
+          <span>{cuando(a.fecha)}</span><b>{nombres[a.usuario_id] || eliminados[a.usuario_id] || (a.usuario_id ? 'Usuario eliminado' : 'Sistema')}</b><span className="ancha">{describir(a)}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function Admin({ perfil }) {
+  const [tab, setTab] = useState('usuarios')
+  const tabs = [['usuarios', 'Usuarios'], ['ingresos', 'Ingresos'], ['cambios', 'Historial de cambios']]
+  return (
+    <main className="pagina">
+      <h1>Administración</h1>
+      <div className="tabs">{tabs.map(([k, n]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{n}</button>)}</div>
+      {tab === 'usuarios' && <Usuarios yo={perfil} />}
+      {tab === 'ingresos' && <Ingresos />}
+      {tab === 'cambios' && <Cambios />}
+    </main>
+  )
+}
+
+function Caja() {
+  const [filas, setFilas] = useState(null)
+  const [pagos, setPagos] = useState(null)
+  const [nombres, setNombres] = useState({})
+  const [exportando, setExportando] = useState(false)
+  useEffect(() => {
+    supabase.from('caja_rifas').select('*').order('nombre').then(({ data }) => setFilas(data || []))
+    supabase.from('perfiles').select('id,nombre,email').then(({ data }) => setNombres(Object.fromEntries((data || []).map((p) => [p.id, p.nombre || p.email]))))
+    supabase.from('pagos').select('id,fecha,numero_pago,valor,metodo,anulado,registrado_por,boletas(numero,nombre,apellido,rifas(nombre))')
+      .order('fecha', { ascending: false }).limit(50).then(({ data }) => setPagos(data || []))
+  }, [])
+  const suma = (k) => (filas || []).reduce((s, f) => s + Number(f[k] || 0), 0)
+  async function exportar() {
+    setExportando(true)
+    try { await exportarCaja() } catch (e) { window.alert('No se pudo exportar: ' + e.message) }
+    setExportando(false)
+  }
+  return (
+    <main className="pagina">
+      <div className="titulo">
+        <h1>Caja</h1>
+        <button className="btn sec" onClick={exportar} disabled={exportando || !filas}>{exportando ? 'Preparando…' : 'Exportar caja a Excel'}</button>
+      </div>
+      {filas === null && <p className="nota">Cargando…</p>}
+      {filas && (
+        <>
+          <h3>Total de todas las rifas</h3>
+          <div className="caja">
+            <div><b>{money(suma('recaudado'))}</b><span>Recaudado</span></div>
+            <div><b>{money(suma('efectivo'))}</b><span>En efectivo</span></div>
+            <div><b>{money(suma('transferencia'))}</b><span>Por transferencia</span></div>
+            <div><b>{money(suma('por_cobrar'))}</b><span>Por cobrar</span></div>
+          </div>
+          {filas.length === 0 && <p className="vacio">Aún no hay rifas.</p>}
+          {filas.map((f) => (
+            <section className="bloque-rifa" key={f.rifa_id}>
+              <h3>{f.nombre}</h3>
+              <span className="nota">{f.vendidas} de {f.total_boletas} boletas vendidas, {f.canceladas} canceladas</span>
+              <div className="caja">
+                <div><b>{money(f.recaudado)}</b><span>Recaudado</span></div>
+                <div><b>{money(f.efectivo)}</b><span>En efectivo</span></div>
+                <div><b>{money(f.transferencia)}</b><span>Por transferencia</span></div>
+                <div><b>{money(f.por_cobrar)}</b><span>Por cobrar</span></div>
+              </div>
+            </section>
+          ))}
+        </>
+      )}
+      <h3 className="sep">Últimos pagos</h3>
+      {pagos === null && <p className="nota">Cargando…</p>}
+      {pagos?.length === 0 && <p className="vacio">Aún no hay pagos registrados.</p>}
+      <div className="bloque">
+        {pagos?.map((p) => (
+          <div className="fila pago" key={p.id}>
+            <span>{cuando(p.fecha)}</span>
+            <b>{p.boletas?.rifas?.nombre}, boleta {pad(p.boletas?.numero ?? 0)}</b>
+            <span>{[p.boletas?.nombre, p.boletas?.apellido].filter(Boolean).join(' ')}</span>
+            <span>{money(p.valor)}, {p.metodo === 'efectivo' ? 'efectivo' : 'transferencia'}{p.anulado ? ' (anulado)' : ''}</span>
+            <span className="nota">Registró {nombres[p.registrado_por] || 'sin dato'}</span>
+          </div>
+        ))}
+      </div>
+    </main>
+  )
+}
+
+function Mfa({ modo, onListo }) {
+  const [factor, setFactor] = useState(null)
+  const [qr, setQr] = useState('')
+  const [secreto, setSecreto] = useState('')
+  const [codigo, setCodigo] = useState('')
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    ;(async () => {
+      const { data: l } = await supabase.auth.mfa.listFactors()
+      if (modo === 'verificar') { setFactor(l?.totp?.[0]?.id); return }
+      for (const f of l?.all || []) if (f.status === 'unverified') await supabase.auth.mfa.unenroll({ factorId: f.id })
+      const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Celular ' + Date.now() })
+      if (error) { setErr('No se pudo preparar la verificación: ' + error.message); return }
+      setFactor(data.id); setQr(data.totp.qr_code); setSecreto(data.totp.secret)
+    })()
+  }, [modo])
+
+  async function confirmar(e) {
+    e.preventDefault(); setBusy(true); setErr('')
+    const { data: ch, error: e1 } = await supabase.auth.mfa.challenge({ factorId: factor })
+    const { error: e2 } = e1 ? { error: e1 } : await supabase.auth.mfa.verify({ factorId: factor, challengeId: ch.id, code: codigo.trim() })
+    if (e2) { setErr('El código no es correcto. Usa el que muestra la app en este momento.'); setBusy(false); return }
+    await supabase.rpc('registrar_ingreso', { p_dispositivo: navigator.userAgent })
+    supabase.functions.invoke('avisar-ingreso').catch(() => {})
+    setBusy(false); onListo()
+  }
+
+  return (
+    <div className="login">
+      <form className="login-card" onSubmit={confirmar}>
+        <Marca />
+        <h1>{modo === 'activar' ? 'Protege tu cuenta' : 'Verifica que eres tú'}</h1>
+        {modo === 'activar' ? (
+          <>
+            <p className="nota">1. Instala <b>Google Authenticator</b> o <b>Microsoft Authenticator</b> en tu celular.<br />2. Escanea este código desde la app.<br />3. Escribe aquí el número de 6 dígitos que te muestre.</p>
+            {qr && <img src={qr} alt="Código QR para la app de verificación" style={{ display: 'block', margin: '0 auto', width: 180 }} />}
+            {secreto && <p className="nota" style={{ wordBreak: 'break-all' }}>¿No puedes escanear? Escribe esta clave en la app: <b>{secreto}</b></p>}
+          </>
+        ) : (
+          <p className="nota">Abre la app de verificación en tu celular y escribe el número de 6 dígitos de este sistema.</p>
+        )}
+        <label>Código de 6 dígitos<input inputMode="numeric" maxLength={6} pattern="[0-9]{6}" value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ''))} required autoFocus autoComplete="one-time-code" /></label>
+        {err && <p className="error">{err}</p>}
+        <button className="btn" disabled={busy || !factor}>{busy ? 'Verificando…' : 'Confirmar'}</button>
+        <button type="button" className="btn sec" onClick={() => supabase.auth.signOut()}>Salir</button>
+      </form>
+    </div>
+  )
+}
+
+export default function App() {
+  const [session, setSession] = useState(undefined)
+  const [perfil, setPerfil] = useState(null)
+  const [rifa, setRifa] = useState(null)
+  const [vista, setVista] = useState('rifas')
+  const [nivel, setNivel] = useState(null)
+  const revisarNivel = async () => {
+    const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+    setNivel(data.currentLevel === 'aal2' ? 'ok' : data.nextLevel === 'aal2' ? 'verificar' : 'activar')
+  }
+  useEffect(() => { if (session) revisarNivel(); else setNivel(null) }, [session?.user?.id])
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSession(data.session))
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
+    return () => sub.subscription.unsubscribe()
+  }, [])
+  useEffect(() => {
+    if (!session) { setPerfil(null); return }
+    supabase.from('perfiles').select('*').eq('id', session.user.id).single().then(({ data }) => setPerfil(data))
+  }, [session])
+
+  if (session === undefined) return null
+  if (!session) return <Login />
+  if (!perfil) return null
+  if (!perfil.activo) return <div className="login"><div className="login-card"><Marca /><p className="error">Tu usuario aún no está activado.</p><button className="btn" onClick={() => supabase.auth.signOut()}>Salir</button></div></div>
+
+  if (!nivel) return null
+  if (nivel !== 'ok') return <Mfa modo={nivel} onListo={revisarNivel} />
+
+  return (
+    <>
+      <header className="cab">
+        <Marca claro />
+        <nav className="menu">
+          <button className={vista === 'rifas' ? 'on' : ''} onClick={() => { setVista('rifas'); setRifa(null) }}>Rifas</button>
+          {perfil.rol === 'admin' && <button className={vista === 'caja' ? 'on' : ''} onClick={() => setVista('caja')}>Caja</button>}
+          {perfil.rol === 'admin' && <button className={vista === 'admin' ? 'on' : ''} onClick={() => setVista('admin')}>Administración</button>}
+        </nav>
+        <div className="cab-u"><span>{perfil.nombre || perfil.email}</span><button className="btn sec peq" onClick={() => supabase.auth.signOut()}>Salir</button></div>
+      </header>
+      {vista === 'admin' ? <Admin perfil={perfil} /> : vista === 'caja' ? <Caja /> : rifa ? <Rifa id={rifa} perfil={perfil} volver={() => setRifa(null)} /> : <Rifas perfil={perfil} abrir={setRifa} />}
+    </>
+  )
+}
