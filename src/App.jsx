@@ -706,7 +706,24 @@ function Mfa({ modo, onListo }) {
   )
 }
 
+function BotonTema({ tema, alternar, flotante }) {
+  return (
+    <button type="button" className={'btn-tema' + (flotante ? ' flotante' : '')} onClick={alternar}>
+      {tema === 'oscuro' ? 'Tema claro' : 'Tema oscuro'}
+    </button>
+  )
+}
+
 export default function App() {
+  const [tema, setTema] = useState(() => {
+    try { return localStorage.getItem('tema') === 'oscuro' ? 'oscuro' : 'claro' } catch { return 'claro' }
+  })
+  useEffect(() => {
+    document.documentElement.dataset.tema = tema
+    try { localStorage.setItem('tema', tema) } catch { /* sin almacenamiento */ }
+  }, [tema])
+  const alternar = () => setTema(tema === 'oscuro' ? 'claro' : 'oscuro')
+  const botonFlotante = <BotonTema tema={tema} alternar={alternar} flotante />
   const [session, setSession] = useState(undefined)
   const [perfil, setPerfil] = useState(null)
   const [rifa, setRifa] = useState(null)
@@ -729,12 +746,12 @@ export default function App() {
   }, [session])
 
   if (session === undefined) return null
-  if (!session) return <Login />
+  if (!session) return <><Login />{botonFlotante}</>
   if (!perfil) return null
-  if (!perfil.activo) return <div className="login"><div className="login-card"><Marca /><p className="error">Tu usuario aún no está activado.</p><button className="btn" onClick={() => supabase.auth.signOut({ scope: 'local' })}>Salir</button></div></div>
+  if (!perfil.activo) return <><div className="login"><div className="login-card"><Marca /><p className="error">Tu usuario aún no está activado.</p><button className="btn" onClick={() => supabase.auth.signOut({ scope: 'local' })}>Salir</button></div></div>{botonFlotante}</>
 
   if (!nivel) return null
-  if (nivel !== 'ok') return <Mfa modo={nivel} onListo={revisarNivel} />
+  if (nivel !== 'ok') return <><Mfa modo={nivel} onListo={revisarNivel} />{botonFlotante}</>
 
   return (
     <>
@@ -745,7 +762,7 @@ export default function App() {
           {perfil.rol === 'admin' && <button className={vista === 'caja' ? 'on' : ''} onClick={() => setVista('caja')}>Caja</button>}
           {perfil.rol === 'admin' && <button className={vista === 'admin' ? 'on' : ''} onClick={() => setVista('admin')}>Administración</button>}
         </nav>
-        <div className="cab-u"><span>{perfil.nombre || perfil.email}</span><button className="btn sec peq" onClick={() => supabase.auth.signOut({ scope: 'local' })}>Salir</button></div>
+        <div className="cab-u"><span>{perfil.nombre || perfil.email}</span><BotonTema tema={tema} alternar={alternar} /><button className="btn sec peq" onClick={() => supabase.auth.signOut({ scope: 'local' })}>Salir</button></div>
       </header>
       {vista === 'admin' ? <Admin perfil={perfil} /> : vista === 'caja' ? <Caja /> : rifa ? <Rifa id={rifa} perfil={perfil} volver={() => setRifa(null)} /> : <Rifas perfil={perfil} abrir={setRifa} />}
     </>
