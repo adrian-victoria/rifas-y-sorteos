@@ -136,5 +136,56 @@ h1,h2,h3,.rifa-n,.marca-n{font-variant-numeric:lining-nums}
 .marca.claro .marca-n{font-size:1.25rem;letter-spacing:.12em}
 
 /* Evita que el navegador del celular oscurezca la página a la fuerza (dañaba el código QR) */
-:root{color-scheme:only light}
+:root{color-scheme:light}
 .qr{display:block;margin:0 auto;width:210px;height:210px;background:#fff;padding:12px;border-radius:10px;border:1px solid var(--line)}
+
+/* ===== Botón de tema ===== */
+.btn-tema{background:transparent;border:1px solid var(--gold);color:var(--gold);border-radius:8px;padding:.4rem .8rem;font-weight:600;font-size:.85rem;cursor:pointer}
+.btn-tema:hover{background:rgba(174,180,187,.15)}
+.btn-tema.flotante{position:fixed;top:12px;right:12px;z-index:20;background:rgba(0,0,0,.4);color:#e6e8eb;border-color:#aeb4bb}
+
+/* ===== Tema oscuro ===== */
+:root[data-tema="oscuro"]{color-scheme:dark;--gold-d:#c3c8ce;--ivory:#121417;--line:#2e343a;--champ:#262b30}
+:root[data-tema="oscuro"] body{color:#e6e8eb}
+:root[data-tema="oscuro"] input,
+:root[data-tema="oscuro"] select,
+:root[data-tema="oscuro"] textarea,
+:root[data-tema="oscuro"] .rifa,
+:root[data-tema="oscuro"] .caja div,
+:root[data-tema="oscuro"] .pago,
+:root[data-tema="oscuro"] .fila,
+:root[data-tema="oscuro"] .usuario,
+:root[data-tema="oscuro"] .hoja.plana,
+:root[data-tema="oscuro"] .notas,
+:root[data-tema="oscuro"] .bloque-rifa{background:#1b1f23;color:#e6e8eb}
+:root[data-tema="oscuro"] .hoja,
+:root[data-tema="oscuro"] .login-card{background:#1b1f23}
+:root[data-tema="oscuro"] .cab{background:#0c0e10}
+:root[data-tema="oscuro"] .login{background:radial-gradient(circle at 50% 0,#2d3238,#0c0e10 70%)}
+:root[data-tema="oscuro"] .btn{background:#e6e8eb;color:#1c2024}
+:root[data-tema="oscuro"] .btn:hover{background:#fff}
+:root[data-tema="oscuro"] .btn.sec{background:transparent;color:#e6e8eb;border:1px solid var(--gold)}
+:root[data-tema="oscuro"] .btn.sec:hover{background:#262b30}
+:root[data-tema="oscuro"] .btn.peq{color:var(--gold);border-color:var(--gold)}
+:root[data-tema="oscuro"] .btn.peligro{background:transparent;color:#ff8a8a;border:1px solid #ff8a8a}
+:root[data-tema="oscuro"] .btn.peligro.lleno{background:#b23a3a;color:#fff;border-color:#b23a3a}
+:root[data-tema="oscuro"] .nota,
+:root[data-tema="oscuro"] .vacio,
+:root[data-tema="oscuro"] .rifa-d,
+:root[data-tema="oscuro"] .caja span,
+:root[data-tema="oscuro"] .tabs button,
+:root[data-tema="oscuro"] .dinero::before{color:#9aa1a9}
+:root[data-tema="oscuro"] .leyenda{color:#c5cad0}
+:root[data-tema="oscuro"] .tabs button.on,
+:root[data-tema="oscuro"] .caja b,
+:root[data-tema="oscuro"] .hoja-cab h2 .num{color:#fff}
+:root[data-tema="oscuro"] .error,
+:root[data-tema="oscuro"] .enlace{color:#ff8a8a}
+:root[data-tema="oscuro"] .ok{color:#7fd49a}
+:root[data-tema="oscuro"] input:disabled{background:#23282d;color:#80868d}
+:root[data-tema="oscuro"] .t{background:#1b1f23;color:#e6e8eb}
+:root[data-tema="oscuro"] .t.reservada{background:#4a3f2a}
+:root[data-tema="oscuro"] .t.con_abono{background:linear-gradient(90deg,var(--oro) 50%,#1b1f23 50%);color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
+:root[data-tema="oscuro"] .t.cancelada{background:var(--oro);color:#1c2024}
+:root[data-tema="oscuro"] .t.anulada{background:#2a2e33;border-color:#555b62;color:#80868d}
+:root[data-tema="oscuro"] .grilla .t:hover{box-shadow:0 0 0 3px rgba(197,160,89,.35)}
