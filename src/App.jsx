@@ -45,7 +45,7 @@ function Login() {
     if (error) { setErr('El correo o la contraseña no coinciden.'); setBusy(false); return }
     const { data: p } = await supabase.from('perfiles').select('activo').eq('id', data.user.id).single()
     if (!p?.activo) {
-      await supabase.auth.signOut()
+      await supabase.auth.signOut({ scope: 'local' })
       setErr('Tu usuario aún no está activado. Pídele al administrador que lo active.')
       setBusy(false); return
     }
@@ -408,6 +408,10 @@ const disp = (ua = '') => {
 async function llamar(accion, datos) {
   const { data, error } = await supabase.functions.invoke('admin-usuarios', { body: { accion, ...datos } })
   if (error) {
+    if (error.context?.status === 401) {
+      await supabase.auth.signOut({ scope: 'local' })
+      throw new Error('Tu sesión ya no es válida. Entra de nuevo.')
+    }
     let m = 'No se pudo completar la acción.'
     try { const j = await error.context.json(); m = j.error || m } catch { /* sin detalle */ }
     throw new Error(m)
@@ -696,7 +700,7 @@ function Mfa({ modo, onListo }) {
         <label>Código de 6 dígitos<input inputMode="numeric" maxLength={6} pattern="[0-9]{6}" value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ''))} required autoFocus autoComplete="one-time-code" /></label>
         {err && <p className="error">{err}</p>}
         <button className="btn" disabled={busy || !factor}>{busy ? 'Verificando…' : 'Confirmar'}</button>
-        <button type="button" className="btn sec" onClick={() => supabase.auth.signOut()}>Salir</button>
+        <button type="button" className="btn sec" onClick={() => supabase.auth.signOut({ scope: 'local' })}>Salir</button>
       </form>
     </div>
   )
@@ -727,7 +731,7 @@ export default function App() {
   if (session === undefined) return null
   if (!session) return <Login />
   if (!perfil) return null
-  if (!perfil.activo) return <div className="login"><div className="login-card"><Marca /><p className="error">Tu usuario aún no está activado.</p><button className="btn" onClick={() => supabase.auth.signOut()}>Salir</button></div></div>
+  if (!perfil.activo) return <div className="login"><div className="login-card"><Marca /><p className="error">Tu usuario aún no está activado.</p><button className="btn" onClick={() => supabase.auth.signOut({ scope: 'local' })}>Salir</button></div></div>
 
   if (!nivel) return null
   if (nivel !== 'ok') return <Mfa modo={nivel} onListo={revisarNivel} />
@@ -741,7 +745,7 @@ export default function App() {
           {perfil.rol === 'admin' && <button className={vista === 'caja' ? 'on' : ''} onClick={() => setVista('caja')}>Caja</button>}
           {perfil.rol === 'admin' && <button className={vista === 'admin' ? 'on' : ''} onClick={() => setVista('admin')}>Administración</button>}
         </nav>
-        <div className="cab-u"><span>{perfil.nombre || perfil.email}</span><button className="btn sec peq" onClick={() => supabase.auth.signOut()}>Salir</button></div>
+        <div className="cab-u"><span>{perfil.nombre || perfil.email}</span><button className="btn sec peq" onClick={() => supabase.auth.signOut({ scope: 'local' })}>Salir</button></div>
       </header>
       {vista === 'admin' ? <Admin perfil={perfil} /> : vista === 'caja' ? <Caja /> : rifa ? <Rifa id={rifa} perfil={perfil} volver={() => setRifa(null)} /> : <Rifas perfil={perfil} abrir={setRifa} />}
     </>
