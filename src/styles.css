@@ -134,3 +134,7 @@ h1,h2,h3,.rifa-n,.marca-n{font-variant-numeric:lining-nums}
 @media (max-width:400px){.marca-h .marca{display:none}}
 
 .marca.claro .marca-n{font-size:1.25rem;letter-spacing:.12em}
+
+/* Evita que el navegador del celular oscurezca la página a la fuerza (dañaba el código QR) */
+:root{color-scheme:only light}
+.qr{display:block;margin:0 auto;width:210px;height:210px;background:#fff;padding:12px;border-radius:10px;border:1px solid var(--line)}
