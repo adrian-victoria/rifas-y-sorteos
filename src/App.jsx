@@ -686,8 +686,8 @@ function Mfa({ modo, onListo }) {
         <h1>{modo === 'activar' ? 'Protege tu cuenta' : 'Verifica que eres tú'}</h1>
         {modo === 'activar' ? (
           <>
-            <p className="nota">1. Instala <b>Google Authenticator</b> o <b>Microsoft Authenticator</b> en tu celular.<br />2. Escanea este código desde la app.<br />3. Escribe aquí el número de 6 dígitos que te muestre.</p>
-            {qr && <img src={qr} alt="Código QR para la app de verificación" style={{ display: 'block', margin: '0 auto', width: 180 }} />}
+            <p className="nota">1. Instala <b>Google Authenticator</b> o <b>Microsoft Authenticator</b> en tu celular.<br />2. Escanea este código desde la app. Si estás viendo esta pantalla en ese mismo celular, no puedes escanearlo: usa la clave de abajo (en la app elige «Ingresar clave de configuración»).<br />3. Escribe aquí el número de 6 dígitos que te muestre.</p>
+            {qr && <img src={qr} alt="Código QR para la app de verificación" className="qr" />}
             {secreto && <p className="nota" style={{ wordBreak: 'break-all' }}>¿No puedes escanear? Escribe esta clave en la app: <b>{secreto}</b></p>}
           </>
         ) : (
