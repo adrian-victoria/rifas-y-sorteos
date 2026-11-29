@@ -195,3 +195,9 @@ h1,h2,h3,.rifa-n,.marca-n{font-variant-numeric:lining-nums}
 /* Anillo dorado fino para que el logo negro se distinga sobre fondos oscuros */
 .logo-g{border:2px solid rgba(197,160,89,.65)}
 .logo-h{border:1px solid rgba(197,160,89,.6)}
+
+/* Marca de agua: el logo, muy suave, detrás del contenido (solo se ve en los espacios vacíos) */
+.marca-agua{position:fixed;inset:0;z-index:0;pointer-events:none;background-repeat:no-repeat;background-position:center 58%;background-size:min(72vmin,560px);opacity:.24}
+:root[data-tema="oscuro"] .marca-agua{opacity:.2}
+.cab{position:relative;z-index:2}
+.pagina{position:relative;z-index:1}
