@@ -7,6 +7,29 @@ import marcaAgua from './marcaAgua.js'
 const fmt = (n) => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
 const money = (n) => '$' + fmt(n)
 
+const ICONOS = {
+  monedas: <><circle cx="12" cy="12" r="8.5" /><path d="M14.8 9.2c-.5-.9-1.5-1.4-2.8-1.4-1.6 0-2.8.8-2.8 2s1.1 1.7 2.8 2.1c1.7.4 2.9.9 2.9 2.2 0 1.2-1.2 2.1-2.9 2.1-1.4 0-2.5-.6-3-1.6M12 6.5v1.3M12 16.2v1.3" /></>,
+  billete: <><rect x="2.5" y="6" width="19" height="12" rx="2" /><circle cx="12" cy="12" r="2.8" /><path d="M6 9.5v.01M18 14.5v.01" /></>,
+  transferencia: <><path d="M4 8h14M14 4l4 4-4 4" /><path d="M20 16H6M10 12l-4 4 4 4" /></>,
+  reloj: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></>,
+  boleto: <><path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z" /><path d="M14 7v10" strokeDasharray="2 2" /></>,
+}
+function Icono({ tipo, tam = 24 }) {
+  return (
+    <svg viewBox="0 0 24 24" width={tam} height={tam} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {ICONOS[tipo]}
+    </svg>
+  )
+}
+function Dato({ tipo, valor, etiqueta }) {
+  return (
+    <div className="tarjeta-d">
+      <span className="ico"><Icono tipo={tipo} /></span>
+      <span className="tx"><b>{valor}</b><span>{etiqueta}</span></span>
+    </div>
+  )
+}
+
 // Campo de dinero: muestra los puntos de miles mientras se escribe (37000 se ve 37.000)
 const normalizar = (v) => { const n = Number(v); return n > 0 && n < 1000 ? n * 1000 : n }
 function Dinero({ value, onChange, ...resto }) {
@@ -385,10 +408,10 @@ function Rifa({ id, perfil, volver }) {
       </div>
       {perfil.rol === 'admin' && (
         <div className="caja">
-          <div><b>{money(r.recaudado)}</b><span>Recaudado</span></div>
-          <div><b>{money(r.efectivo)}</b><span>En efectivo</span></div>
-          <div><b>{money(r.transferencia)}</b><span>Por transferencia</span></div>
-          <div><b>{money(r.por_cobrar)}</b><span>Por cobrar</span></div>
+          <Dato tipo="monedas" valor={money(r.recaudado)} etiqueta="Recaudado" />
+          <Dato tipo="billete" valor={money(r.efectivo)} etiqueta="En efectivo" />
+          <Dato tipo="transferencia" valor={money(r.transferencia)} etiqueta="Por transferencia" />
+          <Dato tipo="reloj" valor={money(r.por_cobrar)} etiqueta="Por cobrar" />
         </div>
       )}
       <Notas rifaId={id} perfil={perfil} />
@@ -655,23 +678,23 @@ function Caja() {
       {filas === null && <p className="nota">Cargando…</p>}
       {filas && (
         <>
-          <h3>Total de todas las rifas</h3>
+          <h3 className="con-ico"><Icono tipo="monedas" tam={22} /> Total de todas las rifas</h3>
           <div className="caja">
-            <div><b>{money(suma('recaudado'))}</b><span>Recaudado</span></div>
-            <div><b>{money(suma('efectivo'))}</b><span>En efectivo</span></div>
-            <div><b>{money(suma('transferencia'))}</b><span>Por transferencia</span></div>
-            <div><b>{money(suma('por_cobrar'))}</b><span>Por cobrar</span></div>
+            <Dato tipo="monedas" valor={money(suma('recaudado'))} etiqueta="Recaudado" />
+            <Dato tipo="billete" valor={money(suma('efectivo'))} etiqueta="En efectivo" />
+            <Dato tipo="transferencia" valor={money(suma('transferencia'))} etiqueta="Por transferencia" />
+            <Dato tipo="reloj" valor={money(suma('por_cobrar'))} etiqueta="Por cobrar" />
           </div>
           {filas.length === 0 && <p className="vacio">Aún no hay rifas.</p>}
           {filas.map((f) => (
             <section className="bloque-rifa" key={f.rifa_id}>
-              <h3>{f.nombre}</h3>
+              <h3 className="con-ico"><Icono tipo="boleto" tam={22} /> {f.nombre}</h3>
               <span className="nota">{f.vendidas} de {f.total_boletas} boletas vendidas, {f.canceladas} canceladas</span>
               <div className="caja">
-                <div><b>{money(f.recaudado)}</b><span>Recaudado</span></div>
-                <div><b>{money(f.efectivo)}</b><span>En efectivo</span></div>
-                <div><b>{money(f.transferencia)}</b><span>Por transferencia</span></div>
-                <div><b>{money(f.por_cobrar)}</b><span>Por cobrar</span></div>
+                <Dato tipo="monedas" valor={money(f.recaudado)} etiqueta="Recaudado" />
+                <Dato tipo="billete" valor={money(f.efectivo)} etiqueta="En efectivo" />
+                <Dato tipo="transferencia" valor={money(f.transferencia)} etiqueta="Por transferencia" />
+                <Dato tipo="reloj" valor={money(f.por_cobrar)} etiqueta="Por cobrar" />
               </div>
             </section>
           ))}
@@ -686,7 +709,7 @@ function Caja() {
             <span>{cuando(p.fecha)}</span>
             <b>{p.boletas?.rifas?.nombre}, boleta {pad(p.boletas?.numero ?? 0)}</b>
             <span>{[p.boletas?.nombre, p.boletas?.apellido].filter(Boolean).join(' ')}</span>
-            <span>{money(p.valor)}, {p.metodo === 'efectivo' ? 'efectivo' : 'transferencia'}{p.anulado ? ' (anulado)' : ''}</span>
+            <span className="metodo"><Icono tipo={p.metodo === 'efectivo' ? 'billete' : 'transferencia'} tam={17} />{money(p.valor)}, {p.metodo === 'efectivo' ? 'efectivo' : 'transferencia'}{p.anulado ? ' (anulado)' : ''}</span>
             <span className="nota">Registró {nombres[p.registrado_por] || 'sin dato'}</span>
           </div>
         ))}
