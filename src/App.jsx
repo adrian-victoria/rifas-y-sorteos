@@ -420,6 +420,8 @@ async function llamar(accion, datos) {
 }
 const describir = (a) => {
   const d = a.despues || {}, p = a.antes || {}
+  if (a.operacion === 'CAMBIO_CLAVE') return `Cambió la contraseña de ${d.email}`
+  if (a.operacion === 'RESTABLECER_VERIFICACION') return `Restableció la verificación de ${d.email}`
   if (a.operacion === 'ELIMINAR_USUARIO') return `Eliminó al usuario ${p.nombre || p.email} (${p.email})`
   if (a.operacion === 'ELIMINAR_RIFA') return `Eliminó la rifa ${p.nombre} (${d.boletas_vendidas} boletas vendidas, ${money(d.recaudado)} recaudados)`
   if (a.tabla === 'pagos') return a.operacion === 'INSERT' ? `Registró el pago ${d.numero_pago} por ${money(d.valor)} (${d.metodo})` : d.anulado && !p.anulado ? 'Anuló un pago' : 'Modificó un pago'
@@ -436,6 +438,34 @@ const describir = (a) => {
   return a.operacion + ' en ' + a.tabla
 }
 
+function ClaveUsuario({ u, cerrar, listo }) {
+  const [clave, setClave] = useState('')
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const generar = () => {
+    const L = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'
+    const r = new Uint32Array(10)
+    crypto.getRandomValues(r)
+    setClave(Array.from(r, (n) => L[n % L.length]).join(''))
+  }
+  async function guardar(e) {
+    e.preventDefault(); setBusy(true); setErr('')
+    try { await llamar('cambiar_password', { userId: u.id, password: clave }); listo() } catch (x) { setErr(x.message); setBusy(false) }
+  }
+  return (
+    <div className="velo" onClick={cerrar}>
+      <form className="hoja" onClick={(e) => e.stopPropagation()} onSubmit={guardar}>
+        <h2>Nueva contraseña</h2>
+        <p className="nota">Para <b>{u.nombre || u.email}</b>. Si está dentro del sistema, su sesión se cierra y tendrá que entrar con la contraseña nueva. Díselo en persona o por un medio seguro. Después ella podrá cambiarla en «Mi cuenta».</p>
+        <label>Contraseña nueva (mínimo 8 caracteres)<input type="text" minLength={8} value={clave} onChange={(e) => setClave(e.target.value)} required autoComplete="off" autoFocus /></label>
+        <button type="button" className="btn sec peq2" onClick={generar}>Generar una contraseña</button>
+        {err && <p className="error">{err}</p>}
+        <div className="acciones"><button type="button" className="btn sec" onClick={cerrar}>Cancelar</button><button className="btn" disabled={busy}>{busy ? 'Guardando…' : 'Guardar contraseña'}</button></div>
+      </form>
+    </div>
+  )
+}
+
 function Usuarios({ yo }) {
   const vacio = { nombre: '', email: '', password: '', rol: 'vendedor' }
   const [lista, setLista] = useState(null)
@@ -443,6 +473,7 @@ function Usuarios({ yo }) {
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
+  const [claveDe, setClaveDe] = useState(null)
   const cargar = () => supabase.from('perfiles').select('*').order('creado_en').then(({ data }) => setLista(data || []))
   useEffect(() => { cargar() }, [])
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
@@ -481,6 +512,7 @@ function Usuarios({ yo }) {
             <div className="acciones">
               <button className="btn sec peq2" onClick={() => cambiar(u, { activo: !u.activo })}>{u.activo ? 'Desactivar' : 'Activar'}</button>
               <button className="btn sec peq2" onClick={() => restablecer(u)}>Restablecer verificación</button>
+              <button className="btn sec peq2" onClick={() => setClaveDe(u)}>Cambiar contraseña</button>
               <button className="btn peligro peq2" onClick={() => eliminar(u)}>Eliminar usuario</button>
             </div>
           )}
@@ -498,6 +530,7 @@ function Usuarios({ yo }) {
         </div>
         <button className="btn" disabled={busy}>{busy ? 'Creando…' : 'Crear usuario'}</button>
       </form>
+      {claveDe && <ClaveUsuario u={claveDe} cerrar={() => setClaveDe(null)} listo={() => { setMsg(`Contraseña de ${claveDe.nombre || claveDe.email} actualizada.`); setClaveDe(null) }} />}
     </div>
   )
 }
@@ -654,6 +687,44 @@ function Caja() {
   )
 }
 
+function MiCuenta({ perfil }) {
+  const [a, setA] = useState('')
+  const [b, setB] = useState('')
+  const [ver, setVer] = useState(false)
+  const [msg, setMsg] = useState('')
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  async function guardar(e) {
+    e.preventDefault(); setErr(''); setMsg('')
+    if (a.length < 8) { setErr('La contraseña debe tener al menos 8 caracteres.'); return }
+    if (a !== b) { setErr('Las dos contraseñas no coinciden.'); return }
+    setBusy(true)
+    const { error } = await supabase.auth.updateUser({ password: a })
+    setBusy(false)
+    if (error) {
+      setErr(/same|different/i.test(error.message) ? 'La contraseña nueva debe ser distinta de la actual.'
+        : /reauth|recent/i.test(error.message) ? 'Por seguridad, pulsa Salir, entra de nuevo e inténtalo otra vez.' : error.message)
+      return
+    }
+    setA(''); setB(''); setMsg('Contraseña actualizada. La usarás la próxima vez que entres.')
+  }
+  return (
+    <main className="pagina">
+      <h1>Mi cuenta</h1>
+      <p className="nota">{perfil.nombre || 'Sin nombre'}, {perfil.email}. Rol: {perfil.rol === 'admin' ? 'administrador' : 'vendedor'}.</p>
+      <form className="hoja plana angosta" onSubmit={guardar}>
+        <h3>Cambiar mi contraseña</h3>
+        <label>Contraseña nueva<input type={ver ? 'text' : 'password'} value={a} onChange={(e) => setA(e.target.value)} required autoComplete="new-password" /></label>
+        <label>Repite la contraseña nueva<input type={ver ? 'text' : 'password'} value={b} onChange={(e) => setB(e.target.value)} required autoComplete="new-password" /></label>
+        <button type="button" className="enlace dorado" onClick={() => setVer(!ver)}>{ver ? 'Ocultar contraseñas' : 'Mostrar contraseñas'}</button>
+        {err && <p className="error">{err}</p>}
+        {msg && <p className="ok">{msg}</p>}
+        <button className="btn" disabled={busy}>{busy ? 'Guardando…' : 'Guardar contraseña'}</button>
+      </form>
+    </main>
+  )
+}
+
 function Mfa({ modo, onListo }) {
   const [factor, setFactor] = useState(null)
   const [qr, setQr] = useState('')
@@ -761,10 +832,11 @@ export default function App() {
           <button className={vista === 'rifas' ? 'on' : ''} onClick={() => { setVista('rifas'); setRifa(null) }}>Rifas</button>
           {perfil.rol === 'admin' && <button className={vista === 'caja' ? 'on' : ''} onClick={() => setVista('caja')}>Caja</button>}
           {perfil.rol === 'admin' && <button className={vista === 'admin' ? 'on' : ''} onClick={() => setVista('admin')}>Administración</button>}
+          <button className={vista === 'cuenta' ? 'on' : ''} onClick={() => setVista('cuenta')}>Mi cuenta</button>
         </nav>
         <div className="cab-u"><span>{perfil.nombre || perfil.email}</span><BotonTema tema={tema} alternar={alternar} /><button className="btn sec peq" onClick={() => supabase.auth.signOut({ scope: 'local' })}>Salir</button></div>
       </header>
-      {vista === 'admin' ? <Admin perfil={perfil} /> : vista === 'caja' ? <Caja /> : rifa ? <Rifa id={rifa} perfil={perfil} volver={() => setRifa(null)} /> : <Rifas perfil={perfil} abrir={setRifa} />}
+      {vista === 'cuenta' ? <MiCuenta perfil={perfil} /> : vista === 'admin' ? <Admin perfil={perfil} /> : vista === 'caja' ? <Caja /> : rifa ? <Rifa id={rifa} perfil={perfil} volver={() => setRifa(null)} /> : <Rifas perfil={perfil} abrir={setRifa} />}
     </>
   )
 }
