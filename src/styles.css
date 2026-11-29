@@ -201,3 +201,13 @@ h1,h2,h3,.rifa-n,.marca-n{font-variant-numeric:lining-nums}
 :root[data-tema="oscuro"] .marca-agua{opacity:.2}
 .cab{position:relative;z-index:2}
 .pagina{position:relative;z-index:1}
+
+/* Iconos en las tarjetas de dinero */
+.caja .tarjeta-d{display:flex;align-items:center;gap:.85rem}
+.caja .ico{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--oro-claro);color:#8a6a2b}
+.caja .tx{display:grid;min-width:0}
+.con-ico{display:flex;align-items:center;gap:.5rem}
+.con-ico svg,.metodo svg{color:#8a6a2b;flex:none}
+.metodo{display:flex;align-items:center;gap:.4rem}
+:root[data-tema="oscuro"] .caja .ico{background:rgba(197,160,89,.16);color:#e0be72}
+:root[data-tema="oscuro"] .con-ico svg,:root[data-tema="oscuro"] .metodo svg{color:#e0be72}
