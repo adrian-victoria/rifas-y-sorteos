@@ -106,5 +106,5 @@ export async function exportarCaja() {
   const wb = XLSX.utils.book_new()
   XLSX.utils.book_append_sheet(wb, hoja(XLSX, resumen, [30, 16, 18, 16, 16, 16, 16, 16], [3, 4, 5, 6, 7], false), 'Resumen por rifa')
   XLSX.utils.book_append_sheet(wb, hoja(XLSX, lista, [20, 28, 11, 26, 10, 14, 15, 24, 9], [5]), 'Pagos')
-  XLSX.writeFile(wb, `Caja de rifas ${hoy()}.xlsx`)
+  XLSX.writeFile(wb, `Caja JF Sorteos ${hoy()}.xlsx`)
 }
