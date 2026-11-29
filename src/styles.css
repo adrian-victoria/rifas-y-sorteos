@@ -189,3 +189,5 @@ h1,h2,h3,.rifa-n,.marca-n{font-variant-numeric:lining-nums}
 :root[data-tema="oscuro"] .t.cancelada{background:var(--oro);color:#1c2024}
 :root[data-tema="oscuro"] .t.anulada{background:#2a2e33;border-color:#555b62;color:#80868d}
 :root[data-tema="oscuro"] .grilla .t:hover{box-shadow:0 0 0 3px rgba(197,160,89,.35)}
+
+.hoja.plana.angosta{max-width:460px}
