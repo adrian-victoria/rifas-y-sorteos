@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { exportarRifa, exportarCaja } from './exportar'
 import logo from './logo.js'
+import marcaAgua from './marcaAgua.js'
 
 const fmt = (n) => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
 const money = (n) => '$' + fmt(n)
@@ -833,6 +834,7 @@ export default function App() {
 
   return (
     <>
+      <div className="marca-agua" aria-hidden="true" style={{ backgroundImage: `url(${marcaAgua})` }} />
       <header className="cab">
         <Marca claro />
         <nav className="menu">
