@@ -22,11 +22,11 @@ const ESTADO = { libre: 'Libre', reservada: 'Reservada', con_abono: 'Con abono',
 
 function Marca({ claro }) {
   // Pantallas de entrada: logo grande. Encabezado: insignia pequeña junto al nombre.
-  if (!claro) return <img src={logo} alt="Rifas y Sorteos" className="logo-g" />
+  if (!claro) return <img src={logo} alt="JF Sorteos" className="logo-g" />
   return (
     <div className="marca-h">
       <img src={logo} alt="" className="logo-h" />
-      <div className="marca claro"><span className="marca-n">Rifas y Sorteos</span></div>
+      <div className="marca claro"><span className="marca-n">JF Sorteos</span></div>
     </div>
   )
 }
