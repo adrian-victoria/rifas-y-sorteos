@@ -18,6 +18,7 @@ function Dinero({ value, onChange, ...resto }) {
   )
 }
 const pad = (n) => String(n).padStart(3, '0')
+const norm = (x) => String(x ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 const ESTADO = { libre: 'Libre', reservada: 'Reservada', con_abono: 'Con abono', cancelada: 'Cancelada', anulada: 'Anulada' }
 
 function Marca({ claro }) {
@@ -355,8 +356,14 @@ function Rifa({ id, perfil, volver }) {
   useEffect(() => { cargar() }, [id])
   if (!r) return <main className="pagina"><p className="nota">Cargando…</p></main>
 
-  const t = q.trim().toLowerCase()
-  const vis = t ? bol.filter((b) => pad(b.numero).includes(t) || [b.nombre, b.apellido, b.cedula].some((x) => x && x.toLowerCase().includes(t))) : bol
+  // Busca por varias palabras a la vez (nombre y apellido juntos), sin importar tildes ni mayúsculas
+  const palabras = norm(q).split(/\s+/).filter(Boolean)
+  const vis = palabras.length
+    ? bol.filter((b) => {
+        const texto = norm([pad(b.numero), b.numero, b.nombre, b.apellido, b.cedula].join(' '))
+        return palabras.every((w) => texto.includes(w))
+      })
+    : bol
   return (
     <main className="pagina">
       <button className="volver" onClick={volver}>‹ Mis rifas</button>
