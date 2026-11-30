@@ -415,14 +415,16 @@ function Rifa({ id, perfil, volver }) {
         </div>
       )}
       <Notas rifaId={id} perfil={perfil} />
-      <input className="buscar" placeholder="Buscar por número, nombre o cédula" value={q} onChange={(e) => setQ(e.target.value)} />
-      <div className="leyenda">
-        {['libre', 'reservada', 'con_abono', 'cancelada', 'anulada'].map((e) => <span key={e}><i className={'t ' + e} />{ESTADO[e]}</span>)}
-      </div>
-      <div className="grilla">
-        {vis.map((b) => <button key={b.id} className={'t ' + b.estado} title={b.nombre ? `${b.nombre} ${b.apellido || ''}` : 'Libre'} onClick={() => setSel(b.id)}>{pad(b.numero)}</button>)}
-      </div>
-      {vis.length === 0 && <p className="vacio">No hay boletas que coincidan con la búsqueda.</p>}
+      <section className="panel">
+        <input className="buscar" placeholder="Buscar por número, nombre o cédula" value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className="leyenda">
+          {['libre', 'reservada', 'con_abono', 'cancelada', 'anulada'].map((e) => <span key={e}><i className={'t ' + e} />{ESTADO[e]}</span>)}
+        </div>
+        <div className="grilla">
+          {vis.map((b) => <button key={b.id} className={'t ' + b.estado} title={b.nombre ? `${b.nombre} ${b.apellido || ''}` : 'Libre'} onClick={() => setSel(b.id)}>{pad(b.numero)}</button>)}
+        </div>
+        {vis.length === 0 && <p className="vacio">No hay boletas que coincidan con la búsqueda.</p>}
+      </section>
       {elim && <EliminarRifa r={r} cerrar={() => setElim(false)} listo={volver} />}
       {cant && <Cantidad r={r} cerrar={() => setCant(false)} listo={() => { setCant(false); cargar() }} />}
       {sel && <Boleta id={sel} r={r} perfil={perfil} cerrar={() => setSel(null)} recargar={cargar} />}
