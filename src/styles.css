@@ -211,3 +211,13 @@ h1,h2,h3,.rifa-n,.marca-n{font-variant-numeric:lining-nums}
 .metodo{display:flex;align-items:center;gap:.4rem}
 :root[data-tema="oscuro"] .caja .ico{background:rgba(197,160,89,.16);color:#e0be72}
 :root[data-tema="oscuro"] .con-ico svg,:root[data-tema="oscuro"] .metodo svg{color:#e0be72}
+
+/* Panel sólido detrás del buscador y la cuadrícula: tapa la marca de agua en esa zona */
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:1rem}
+.panel .buscar{margin-bottom:.8rem}
+.panel .vacio{padding:1rem 0 .4rem}
+:root[data-tema="oscuro"] .panel{background:#1b1f23}
+:root[data-tema="oscuro"] .panel .buscar{background:#14171a}
+/* Texto de las tarjetas de dinero: valor arriba y etiqueta abajo */
+.caja .tx b,.caja .tx span{display:block}
+.caja .tx span{margin-top:.1rem}
