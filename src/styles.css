@@ -1292,3 +1292,445 @@ input::-ms-reveal {
     transition-duration: .01ms !important;
   }
 }
+/* Prueba visual: grafito + rojo carmesí */
+
+:root {
+  --ink: #202126;
+  --gold: #c91f43;
+  --gold-d: #a41434;
+  --ivory: #faf7f8;
+  --line: #eadde1;
+  --champ: #f5e8ec;
+  --oro: #c91f43;
+  --oro-claro: #fae9ee;
+  --red: #ad203a;
+}
+
+body {
+  color: #202126;
+  background:
+    radial-gradient(ellipse at 78% 12%, rgba(201, 31, 67, .10), transparent 34rem),
+    linear-gradient(145deg, #fbf9fa, #f7f1f3 58%, #fcf9fa);
+}
+
+body::before {
+  background:
+    radial-gradient(ellipse at 76% 85%, rgba(201, 31, 67, .14), transparent 33%),
+    radial-gradient(ellipse at 18% 18%, rgba(100, 91, 98, .09), transparent 34%),
+    linear-gradient(132deg, transparent 0 39%, rgba(47, 45, 49, .08) 39.2% 43%, transparent 43.2%),
+    linear-gradient(151deg, transparent 0 57%, rgba(201, 31, 67, .10) 57.15% 57.45%, transparent 57.7%),
+    linear-gradient(164deg, transparent 0 69%, rgba(52, 49, 53, .07) 69.2% 73%, transparent 73.2%);
+}
+
+body::after {
+  background-image:
+    radial-gradient(circle, rgba(126, 48, 67, .18) 1px, transparent 1.7px),
+    radial-gradient(circle, rgba(68, 62, 67, .12) 1px, transparent 1.7px);
+  opacity: .13;
+}
+
+.login::before {
+  background:
+    radial-gradient(ellipse at 75% 78%, rgba(201, 31, 67, .17), transparent 36%),
+    radial-gradient(ellipse at 16% 20%, rgba(72, 69, 74, .10), transparent 35%),
+    linear-gradient(139deg, transparent 0 47%, rgba(201, 31, 67, .09) 47.15% 47.45%, transparent 47.7%);
+}
+
+.login-card {
+  border-color: rgba(173, 32, 58, .16);
+  box-shadow: 0 24px 70px rgba(50, 26, 33, .11);
+}
+
+.cab {
+  border-bottom-color: rgba(220, 45, 78, .45);
+  background: linear-gradient(105deg, #191a1e, #242328 68%, #301a22);
+}
+
+.menu button.on {
+  border-bottom-color: #e33256;
+  color: #ff9bad;
+}
+
+.btn {
+  background: linear-gradient(110deg, #d72a4d, #a91437);
+  box-shadow: 0 6px 16px rgba(171, 24, 58, .18);
+}
+
+.btn:hover {
+  background: linear-gradient(110deg, #bd1d40, #92102e);
+  box-shadow: 0 9px 22px rgba(171, 24, 58, .23);
+}
+
+.btn.sec {
+  border-color: rgba(173, 32, 58, .38);
+  color: #a41434;
+}
+
+.btn.sec:hover {
+  background: #faedf0;
+}
+
+.btn-tema {
+  border-color: rgba(173, 32, 58, .4);
+  color: #a41434;
+}
+
+.rifa {
+  border-left-color: #c91f43;
+}
+
+.rifa:hover {
+  border-color: rgba(173, 32, 58, .34);
+  box-shadow: 0 12px 28px rgba(65, 35, 43, .09);
+}
+
+.t {
+  border-color: #c91f43;
+}
+
+.t.reservada {
+  background: #fae9ee;
+}
+
+.t.con_abono {
+  background: linear-gradient(90deg, #c91f43 50%, #fff 50%);
+}
+
+.t.cancelada {
+  background: #c91f43;
+  color: #fff;
+}
+
+.grilla .t:hover {
+  box-shadow: 0 0 0 3px rgba(201, 31, 67, .14);
+}
+
+.caja .ico {
+  background: #fae9ee;
+  color: #a41434;
+}
+
+.con-ico svg,
+.metodo svg {
+  color: #a41434;
+}
+
+.logo-g {
+  border-color: rgba(201, 31, 67, .32);
+  box-shadow: 0 0 0 6px rgba(201, 31, 67, .05), 0 12px 32px rgba(50, 26, 33, .12);
+}
+
+.logo-h {
+  border-color: rgba(201, 31, 67, .35);
+}
+
+/* Tema oscuro */
+
+:root[data-tema="oscuro"] {
+  color-scheme: dark;
+  --ink: #f4f1f2;
+  --gold: #ed345a;
+  --gold-d: #ff9bad;
+  --ivory: #0b0b0d;
+  --line: #303034;
+  --champ: #29282d;
+  --oro: #ed345a;
+  --oro-claro: #3a2028;
+  --red: #ff929f;
+}
+
+:root[data-tema="oscuro"] body {
+  color: #f4f1f2;
+  background:
+    radial-gradient(ellipse at 51% 110%, rgba(174, 17, 47, .19), transparent 45%),
+    linear-gradient(145deg, #09090b, #111114 56%, #100b0e);
+  background-attachment: fixed;
+}
+
+:root[data-tema="oscuro"] body::before {
+  background:
+    radial-gradient(ellipse at 75% 92%, rgba(224, 19, 55, .25), transparent 34%),
+    radial-gradient(ellipse at 12% 19%, rgba(80, 80, 86, .18), transparent 32%),
+    linear-gradient(128deg, transparent 0 34%, rgba(45, 45, 50, .58) 34.15% 39%, transparent 39.2%),
+    linear-gradient(138deg, transparent 0 43%, rgba(220, 22, 58, .72) 43.12% 43.36%, transparent 43.55%),
+    linear-gradient(151deg, transparent 0 52%, rgba(58, 57, 63, .42) 52.15% 58%, transparent 58.2%),
+    linear-gradient(158deg, transparent 0 62%, rgba(239, 31, 69, .58) 62.12% 62.38%, transparent 62.58%),
+    linear-gradient(168deg, transparent 0 72%, rgba(43, 43, 48, .62) 72.15% 79%, transparent 79.2%),
+    linear-gradient(174deg, transparent 0 84%, rgba(191, 18, 47, .46) 84.12% 84.4%, transparent 84.6%);
+  animation-duration: 38s;
+}
+
+:root[data-tema="oscuro"] body::after {
+  background-image:
+    radial-gradient(circle, rgba(255, 155, 171, .36) 1px, transparent 1.7px),
+    radial-gradient(circle, rgba(228, 42, 76, .28) 1px, transparent 1.7px);
+  opacity: .11;
+}
+
+:root[data-tema="oscuro"] .login::before {
+  background:
+    radial-gradient(ellipse at 75% 85%, rgba(222, 19, 55, .24), transparent 36%),
+    radial-gradient(ellipse at 14% 18%, rgba(80, 80, 86, .17), transparent 35%),
+    linear-gradient(139deg, transparent 0 43%, rgba(230, 25, 62, .45) 43.12% 43.38%, transparent 43.6%),
+    linear-gradient(157deg, transparent 0 62%, rgba(58, 57, 63, .40) 62.12% 68%, transparent 68.2%);
+}
+
+:root[data-tema="oscuro"] .login::after {
+  background-image:
+    radial-gradient(circle, rgba(255, 172, 185, .35) 1px, transparent 1.7px),
+    radial-gradient(circle, rgba(228, 42, 76, .27) 1px, transparent 1.7px);
+  opacity: .12;
+}
+
+:root[data-tema="oscuro"] .login-card,
+:root[data-tema="oscuro"] .hoja {
+  border-color: #343237;
+  background: rgba(23, 22, 25, .96);
+  color: #f4f1f2;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .4);
+}
+
+:root[data-tema="oscuro"] .cab {
+  border-bottom-color: rgba(237, 52, 90, .42);
+  background: linear-gradient(105deg, #09090b, #1a191d 68%, #291117);
+}
+
+:root[data-tema="oscuro"] .rifa,
+:root[data-tema="oscuro"] .caja div,
+:root[data-tema="oscuro"] .pago,
+:root[data-tema="oscuro"] .fila,
+:root[data-tema="oscuro"] .usuario,
+:root[data-tema="oscuro"] .hoja.plana,
+:root[data-tema="oscuro"] .notas,
+:root[data-tema="oscuro"] .bloque-rifa,
+:root[data-tema="oscuro"] .panel {
+  border-color: #303034;
+  background: rgba(23, 22, 25, .95);
+  color: #f4f1f2;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .22);
+}
+
+:root[data-tema="oscuro"] input,
+:root[data-tema="oscuro"] select,
+:root[data-tema="oscuro"] textarea {
+  border-color: #3a383d;
+  background: #111113;
+  color: #f4f1f2;
+}
+
+:root[data-tema="oscuro"] input:focus,
+:root[data-tema="oscuro"] select:focus,
+:root[data-tema="oscuro"] textarea:focus {
+  border-color: #ed345a;
+  box-shadow: 0 0 0 3px rgba(237, 52, 90, .15);
+}
+
+:root[data-tema="oscuro"] input:disabled {
+  background: #222125;
+  color: #aaa5a8;
+}
+
+:root[data-tema="oscuro"] .btn {
+  background: linear-gradient(110deg, #e43256, #a91437);
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(171, 24, 58, .18);
+}
+
+:root[data-tema="oscuro"] .btn:hover {
+  background: linear-gradient(110deg, #f04465, #bd1d40);
+  box-shadow: 0 9px 24px rgba(171, 24, 58, .25);
+}
+
+:root[data-tema="oscuro"] .btn.sec {
+  border-color: rgba(237, 52, 90, .45);
+  background: transparent;
+  color: #ff9bad;
+  box-shadow: none;
+}
+
+:root[data-tema="oscuro"] .btn.sec:hover {
+  background: #2a1a20;
+}
+
+:root[data-tema="oscuro"] .btn.peligro {
+  border-color: #ff929f;
+  background: transparent;
+  color: #ff929f;
+}
+
+:root[data-tema="oscuro"] .btn.peligro.lleno {
+  border-color: #a91f39;
+  background: #a91f39;
+  color: #fff;
+}
+
+:root[data-tema="oscuro"] .btn-tema {
+  border-color: rgba(237, 52, 90, .5);
+  color: #ff9bad;
+}
+
+:root[data-tema="oscuro"] .btn-tema.flotante {
+  border-color: rgba(255, 155, 171, .42);
+  background: rgba(12, 12, 14, .82);
+  color: #fff;
+}
+
+:root[data-tema="oscuro"] .menu button.on {
+  border-bottom-color: #ed345a;
+  color: #ff9bad;
+}
+
+:root[data-tema="oscuro"] .nota,
+:root[data-tema="oscuro"] .vacio,
+:root[data-tema="oscuro"] .rifa-d,
+:root[data-tema="oscuro"] .caja span,
+:root[data-tema="oscuro"] .tabs button,
+:root[data-tema="oscuro"] .dinero::before {
+  color: #b9b3b6;
+}
+
+:root[data-tema="oscuro"] .leyenda {
+  color: #ddd7d9;
+}
+
+:root[data-tema="oscuro"] .tabs button.on,
+:root[data-tema="oscuro"] .caja b,
+:root[data-tema="oscuro"] .hoja-cab h2 .num {
+  color: #f4f1f2;
+}
+
+:root[data-tema="oscuro"] .error,
+:root[data-tema="oscuro"] .enlace {
+  color: #ff929f;
+}
+
+:root[data-tema="oscuro"] .ok {
+  color: #7fd49a;
+}
+
+:root[data-tema="oscuro"] .t {
+  border-color: #ed345a;
+  background: #171619;
+  color: #f4f1f2;
+}
+
+:root[data-tema="oscuro"] .t.reservada {
+  background: #3a2028;
+}
+
+:root[data-tema="oscuro"] .t.con_abono {
+  background: linear-gradient(90deg, #ed345a 50%, #171619 50%);
+}
+
+:root[data-tema="oscuro"] .t.cancelada {
+  background: #ed345a;
+  color: #111;
+}
+
+:root[data-tema="oscuro"] .t.anulada {
+  border-color: #514a4d;
+  background: #242225;
+  color: #968d90;
+}
+
+:root[data-tema="oscuro"] .grilla .t:hover {
+  box-shadow: 0 0 0 3px rgba(237, 52, 90, .17);
+}
+
+:root[data-tema="oscuro"] .caja .ico {
+  background: rgba(237, 52, 90, .12);
+  color: #ff9bad;
+}
+
+:root[data-tema="oscuro"] .con-ico svg,
+:root[data-tema="oscuro"] .metodo svg {
+  color: #ff6c86;
+}
+
+:root[data-tema="oscuro"] .marca-agua {
+  opacity: .075;
+  filter: saturate(.9) brightness(1.15);
+}
+
+:root[data-tema="oscuro"] .logo-g {
+  border-color: rgba(237, 52, 90, .42);
+  box-shadow: 0 0 0 6px rgba(237, 52, 90, .06), 0 12px 34px rgba(0, 0, 0, .42);
+}
+
+:root[data-tema="oscuro"] .logo-h {
+  border-color: rgba(237, 52, 90, .45);
+}
+
+:root[data-tema="oscuro"] .panel .buscar {
+  background: #111113;
+}
+
+@keyframes fondo-ondas {
+  from {
+    transform: scale(1) translate3d(-.4%, 0, 0);
+  }
+
+  to {
+    transform: scale(1.025) translate3d(.4%, .3%, 0);
+  }
+}
+
+@media (max-width: 640px) {
+  .menu {
+    order: 3;
+    flex-basis: 100%;
+    border-top: 1px solid rgba(255, 255, 255, .12);
+  }
+
+  .menu button {
+    flex: 1;
+    padding: .8rem .5rem;
+  }
+
+  .usuario {
+    grid-template-columns: 1fr;
+  }
+
+  .fila {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .fila .ancha {
+    grid-column: 1 / -1;
+  }
+
+  .fila.pago {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .dos {
+    grid-template-columns: 1fr;
+  }
+
+  .pago {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  h1 {
+    font-size: 1.8rem;
+  }
+}
+
+@media (max-width: 400px) {
+  .marca-h .marca {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
