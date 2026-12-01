@@ -1709,6 +1709,81 @@ input::-ms-reveal {
   box-shadow: none;
 }
 
+/* ---------- Fase 2: ayudas, tarjetas, header ---------- */
+
+.sr-only {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.campo {
+  display: grid;
+  gap: .3rem;
+}
+
+.ayuda {
+  margin: 0;
+  color: var(--muted);
+  font-size: .85rem;
+}
+
+.rifa .rifa-v {
+  color: var(--text);
+}
+
+.rifa .pct {
+  color: var(--accent-text);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.cab-quien {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.avatar {
+  display: inline-grid;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 1px solid var(--brand-gold);
+  border-radius: 50%;
+  color: var(--brand-gold);
+  font-size: .75rem;
+  font-weight: 800;
+  letter-spacing: .04em;
+}
+
+.cab-nombre {
+  overflow: hidden;
+  max-width: 14rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.btn-tema .ico-tema {
+  display: inline-block;
+  min-width: 1.1em;
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+@media (max-width: 640px) {
+  .cab-nombre {
+    display: none;
+  }
+}
+
 @keyframes fondo-ondas {
   from {
     transform: scale(1) translate3d(-.4%, 0, 0);
