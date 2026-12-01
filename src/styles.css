@@ -1257,6 +1257,7 @@ input::-ms-reveal {
   width: 170px;
   height: 170px;
   margin: 0 auto;
+  object-fit: cover;
   border: 2px solid rgba(var(--accent-rgb), .6);
   border-radius: 50%;
   box-shadow: 0 0 0 6px rgba(var(--accent-rgb), .08), var(--glow), 0 12px 32px rgba(var(--shade-rgb), .5);
@@ -1270,8 +1271,9 @@ input::-ms-reveal {
 
 .logo-h {
   flex: none;
-  width: 46px;
-  height: 46px;
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
   border: 1px solid rgba(var(--accent-rgb), .6);
   border-radius: 50%;
 }
@@ -2094,7 +2096,12 @@ dialog.confirmar::backdrop {
 
 @media (max-width: 400px) {
   .marca-h .marca {
-    display: none;
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 }
 
