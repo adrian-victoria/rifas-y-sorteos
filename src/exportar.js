@@ -1,7 +1,7 @@
 import { supabase } from './supabase'
 
 const PESO = '"$"#,##0'
-const ESTADO = { libre: 'Libre', reservada: 'Reservada', con_abono: 'Con abono', cancelada: 'Cancelada', anulada: 'Anulada' }
+const ESTADO = { libre: 'Libre', reservada: 'Reservada', con_abono: 'Con abono', cancelada: 'Pagada', anulada: 'Anulada' }
 const pad = (n) => String(n).padStart(3, '0')
 const hoy = () => new Date().toISOString().slice(0, 10)
 const limpio = (t) => String(t).replace(/[\\/:*?"<>|]/g, '').trim().slice(0, 60)
@@ -46,7 +46,7 @@ export async function exportarRifa(rifaId) {
   for (const p of pagos) (porBoleta[p.boleta_id] ||= {})[p.numero_pago] = p
 
   let vendidas = 0, canceladas = 0, valorVendido = 0, recaudado = 0, efectivo = 0, transferencia = 0
-  const filas = [['N.º', 'Nombre', 'Apellido', 'Cédula', 'Celular', 'Valor boleta', 'Pago 1', 'Método pago 1', 'Pago 2', 'Método pago 2', 'Total pagado', 'Falta', 'Cancelado', 'Estado']]
+  const filas = [['N.º', 'Nombre', 'Apellido', 'Cédula', 'Celular', 'Valor boleta', 'Pago 1', 'Método pago 1', 'Pago 2', 'Método pago 2', 'Total pagado', 'Falta', 'Pagada completa', 'Estado']]
   for (const b of boletas) {
     const p1 = porBoleta[b.id]?.[1], p2 = porBoleta[b.id]?.[2]
     const pagado = (p1 ? Number(p1.valor) : 0) + (p2 ? Number(p2.valor) : 0)
@@ -67,7 +67,7 @@ export async function exportarRifa(rifaId) {
   const resumen = [
     ['Rifa', rifa.nombre], ['Premio', rifa.premio || ''], ['Lotería', rifa.loteria || ''], ['Fecha del sorteo', rifa.fecha_sorteo || ''],
     ['Valor de la boleta', Number(rifa.precio_boleta)], ['Cantidad de boletas', rifa.total_boletas],
-    ['Boletas vendidas', vendidas], ['Boletas canceladas (pagadas completas)', canceladas],
+    ['Boletas vendidas', vendidas], ['Boletas pagadas', canceladas],
     ['Total recaudado', recaudado], ['En efectivo', efectivo], ['Por transferencia', transferencia],
     ['Por cobrar', valorVendido - recaudado], ['Generado el', new Date().toLocaleString('es-CO')],
   ]
@@ -91,7 +91,7 @@ export async function exportarCaja() {
     supabase.from('pagos').select('id,fecha,numero_pago,valor,metodo,anulado,registrado_por,boletas(numero,nombre,apellido,rifas(nombre))').order('fecha').order('id'))
 
   const suma = (k) => cajas.reduce((s, f) => s + Number(f[k] || 0), 0)
-  const resumen = [['Rifa', 'Boletas vendidas', 'Boletas canceladas', 'Valor vendido', 'Recaudado', 'Efectivo', 'Transferencia', 'Por cobrar']]
+  const resumen = [['Rifa', 'Boletas vendidas', 'Boletas pagadas', 'Valor vendido', 'Recaudado', 'Efectivo', 'Transferencia', 'Por cobrar']]
   for (const f of cajas) resumen.push([f.nombre, Number(f.vendidas), Number(f.canceladas), Number(f.valor_vendido), Number(f.recaudado), Number(f.efectivo), Number(f.transferencia), Number(f.por_cobrar)])
   resumen.push(['TOTAL', suma('vendidas'), suma('canceladas'), suma('valor_vendido'), suma('recaudado'), suma('efectivo'), suma('transferencia'), suma('por_cobrar')])
 
