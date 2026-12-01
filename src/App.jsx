@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { supabase } from './supabase'
 import { exportarRifa, exportarCaja } from './exportar'
-import logo from './logo.js'
-import marcaAgua from './marcaAgua.js'
+
+// Imágenes de marca servidas desde public/brand/ (respeta la base de Vite si la app vive en una subcarpeta)
+const BRAND = import.meta.env.BASE_URL + 'brand/'
 
 const fmt = (n) => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
 const money = (n) => '$' + fmt(n)
@@ -184,10 +185,10 @@ const ESTADO = { libre: 'Libre', reservada: 'Reservada', con_abono: 'Con abono',
 
 function Marca({ claro }) {
   // Pantallas de entrada: logo grande. Encabezado: insignia pequeña junto al nombre.
-  if (!claro) return <img src={logo} alt="JF Sorteos" className="logo-g" />
+  if (!claro) return <img src={`${BRAND}logo.webp`} srcSet={`${BRAND}logo.webp 1x, ${BRAND}logo@2x.webp 2x`} width="170" height="170" alt="JF Sorteos" decoding="async" className="logo-g" />
   return (
     <div className="marca-h">
-      <img src={logo} alt="" className="logo-h" />
+      <img src={`${BRAND}logo-mark.png`} width="40" height="40" alt="" aria-hidden="true" decoding="async" className="logo-h" />
       <div className="marca claro"><span className="marca-n">JF Sorteos</span></div>
     </div>
   )
@@ -1089,7 +1090,7 @@ export default function App() {
 
   return (
     <>
-      <div className="marca-agua" aria-hidden="true" style={{ backgroundImage: `url(${marcaAgua})` }} />
+      <div className="marca-agua" aria-hidden="true" style={{ backgroundImage: `url(${BRAND}marca-agua.webp)` }} />
       <header className="cab">
         <Marca claro />
         <nav className="menu" aria-label="Principal">
