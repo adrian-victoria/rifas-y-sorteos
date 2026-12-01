@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { supabase } from './supabase'
 import { exportarRifa, exportarCaja } from './exportar'
 import logo from './logo.js'
@@ -50,6 +50,63 @@ function Dato({ tipo, valor, etiqueta }) {
     <div className="tarjeta-d">
       <span className="ico"><Icono tipo={tipo} /></span>
       <span className="tx"><b className={valor === money(0) ? 'cero' : undefined}>{valor}</b><span>{etiqueta}</span></span>
+    </div>
+  )
+}
+
+// Diálogo de confirmación accesible con <dialog> nativo:
+// atrapa el foco, Esc cancela, el foco inicial va en "Cancelar" y al cerrar vuelve al botón que lo abrió.
+function Confirmar({ titulo, texto, boton, peligro, onAceptar, onCancelar }) {
+  const ref = useRef(null)
+  const cancelarRef = useRef(null)
+  const idT = useId(), idD = useId()
+  useEffect(() => {
+    const d = ref.current
+    if (!d.open) d.showModal()
+    cancelarRef.current?.focus()
+    return () => { if (d.open) d.close() }
+  }, [])
+  return (
+    <dialog ref={ref} className="confirmar" aria-labelledby={idT} aria-describedby={idD}
+      onCancel={(e) => { e.preventDefault(); onCancelar() }}
+      onClick={(e) => { if (e.target === ref.current) onCancelar() }}>
+      <div className="confirmar-c">
+        <h2 id={idT}>{titulo}</h2>
+        {texto && <p id={idD}>{texto}</p>}
+        <div className="acciones">
+          <button type="button" ref={cancelarRef} className="btn sec" onClick={onCancelar}>Cancelar</button>
+          <button type="button" className={peligro ? 'btn peligro lleno' : 'btn'} onClick={onAceptar}>{boton}</button>
+        </div>
+      </div>
+    </dialog>
+  )
+}
+// const [dialogo, confirmar] = useConfirmar(); if (!(await confirmar({ ... }))) return
+function useConfirmar() {
+  const [c, setC] = useState(null)
+  const confirmar = (opciones) => new Promise((resolver) => setC({ ...opciones, resolver }))
+  const cerrar = (ok) => { c.resolver(ok); setC(null) }
+  const dialogo = c && <Confirmar {...c} onAceptar={() => cerrar(true)} onCancelar={() => cerrar(false)} />
+  return [dialogo, confirmar]
+}
+// Aviso flotante: los de éxito se anuncian con role="status" y se ocultan solos; los errores con role="alert" y se cierran a mano
+function Aviso({ aviso, cerrar }) {
+  useEffect(() => {
+    if (aviso?.tipo !== 'ok') return
+    const t = setTimeout(cerrar, 5000)
+    return () => clearTimeout(t)
+  }, [aviso])
+  return (
+    <div className="toast-zona">
+      <div role="status" aria-live="polite">{aviso?.tipo === 'ok' && <div className="toast">{aviso.texto}</div>}</div>
+      <div role="alert">
+        {aviso?.tipo === 'error' && (
+          <div className="toast error">
+            <span>{aviso.texto}</span>
+            <button type="button" className="toast-x" onClick={cerrar} aria-label="Cerrar aviso">×</button>
+          </div>
+        )}
+      </div>
     </div>
   )
 }
@@ -211,6 +268,7 @@ function Rifas({ perfil, abrir }) {
 
 function Boleta({ id, r, perfil, cerrar, recargar }) {
   const idValor = useId()
+  const [dialogo, confirmar] = useConfirmar()
   const [b, setB] = useState(null)
   const [pagos, setPagos] = useState([])
   const [f, setF] = useState({ nombre: '', apellido: '', cedula: '', celular: '' })
@@ -252,7 +310,7 @@ function Boleta({ id, r, perfil, cerrar, recargar }) {
     if (error) setErr(mensajeError(error, 'No se pudo registrar el pago.')); else { setValor(''); await refrescar(); recargar() }
   }
   async function anular() {
-    if (!window.confirm('¿Anular esta boleta? Quedará registrado quién lo hizo.')) return
+    if (!(await confirmar({ titulo: `¿Anular la boleta ${pad(b.numero)}?`, texto: 'Quedará fuera de la rifa y se registrará quién lo hizo.', boton: 'Anular boleta', peligro: true }))) return
     const { error } = await supabase.from('boletas').update({ estado: 'anulada' }).eq('id', id)
     if (error) setErr(mensajeError(error, 'No se pudo anular la boleta.')); else { await refrescar(); recargar() }
   }
@@ -316,12 +374,14 @@ function Boleta({ id, r, perfil, cerrar, recargar }) {
           {perfil.rol === 'admin' && !anulada && <button className="btn peligro" onClick={anular}>Anular boleta</button>}
           <button className="btn sec" onClick={cerrar}>Cerrar</button>
         </div>
+        {dialogo}
       </div>
     </div>
   )
 }
 
 function Notas({ rifaId, perfil }) {
+  const [dialogo, confirmar] = useConfirmar()
   const [lista, setLista] = useState([])
   const [texto, setTexto] = useState('')
   const [err, setErr] = useState('')
@@ -333,7 +393,7 @@ function Notas({ rifaId, perfil }) {
     if (error) setErr(mensajeError(error, 'No se pudo guardar la nota.')); else { setTexto(''); cargar() }
   }
   async function borrar(id) {
-    if (!window.confirm('¿Eliminar esta nota?')) return
+    if (!(await confirmar({ titulo: '¿Eliminar esta nota?', texto: 'Esto no se puede deshacer.', boton: 'Eliminar', peligro: true }))) return
     const { error } = await supabase.from('notas_rifa').delete().eq('id', id)
     if (error) setErr(mensajeError(error, 'No se pudo eliminar la nota.')); else cargar()
   }
@@ -352,6 +412,7 @@ function Notas({ rifaId, perfil }) {
           {perfil.rol === 'admin' && <button className="enlace" onClick={() => borrar(n.id)}>Eliminar</button>}
         </div>
       ))}
+      {dialogo}
     </details>
   )
 }
@@ -565,60 +626,85 @@ function ClaveUsuario({ u, cerrar, listo }) {
   )
 }
 
+const ROL = { vendedor: 'Vendedor', admin: 'Administrador' }
+const EFECTO_ROL = {
+  admin: 'Podrá ver la caja, administrar usuarios y eliminar rifas.',
+  vendedor: 'Ya no podrá ver la caja ni administrar usuarios.',
+}
+
 function Usuarios({ yo }) {
   const idClave = useId()
   const vacio = { nombre: '', email: '', password: '', rol: 'vendedor' }
   const [lista, setLista] = useState(null)
   const [f, setF] = useState(vacio)
-  const [msg, setMsg] = useState('')
-  const [err, setErr] = useState('')
+  const [aviso, setAviso] = useState(null)
   const [busy, setBusy] = useState(false)
   const [claveDe, setClaveDe] = useState(null)
+  const [dialogo, confirmar] = useConfirmar()
   const cargar = () => supabase.from('perfiles').select('*').order('creado_en').then(({ data }) => setLista(data || []))
   useEffect(() => { cargar() }, [])
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
-  async function accion(fn) {
-    setErr(''); setMsg('')
-    try { await fn(); await cargar() } catch (e) { setErr(e.message) }
+  const nombre = (u) => u.nombre || u.email
+  // Ejecuta la acción, recarga la lista y deja un aviso de éxito o de error
+  async function accion(fn, exito, que) {
+    setAviso(null)
+    try { await fn(); await cargar(); setAviso({ tipo: 'ok', texto: exito }); return true } catch (e) { setAviso({ tipo: 'error', texto: mensajeError(e, que) }); return false }
   }
-  const cambiar = (u, cambio) => accion(async () => {
+  const actualizar = (u, cambio) => async () => {
     const { error } = await supabase.from('perfiles').update(cambio).eq('id', u.id)
     if (error) throw error
-  })
+  }
+
+  async function cambiarRol(u, rol) {
+    if (rol === u.rol) return
+    // Si se cancela, el select vuelve solo al valor guardado (es un campo controlado por u.rol)
+    if (!(await confirmar({ titulo: `¿Cambiar el rol de ${nombre(u)} a ${ROL[rol]}?`, texto: EFECTO_ROL[rol], boton: 'Cambiar rol' }))) return
+    accion(actualizar(u, { rol }), 'Rol actualizado', 'No se pudo cambiar el rol.')
+  }
+  async function alternarActivo(u) {
+    if (u.activo && !(await confirmar({ titulo: `¿Desactivar a ${nombre(u)}?`, texto: 'No podrá iniciar sesión hasta que lo reactives.', boton: 'Desactivar' }))) return
+    accion(actualizar(u, { activo: !u.activo }), u.activo ? 'Usuario desactivado' : 'Usuario activado', u.activo ? 'No se pudo desactivar al usuario.' : 'No se pudo activar al usuario.')
+  }
+  async function restablecer(u) {
+    if (!(await confirmar({ titulo: `¿Pedir verificación de nuevo a ${nombre(u)}?`, texto: AYUDA_VERIFICACION, boton: 'Pedir verificación' }))) return
+    accion(() => llamar('restablecer_verificacion', { userId: u.id }), 'Verificación pedida de nuevo', 'No se pudo pedir la verificación de nuevo.')
+  }
+  async function eliminar(u) {
+    if (!(await confirmar({ titulo: `¿Eliminar a ${nombre(u)}?`, texto: 'Perderá el acceso y esto no se puede deshacer.', boton: 'Eliminar', peligro: true }))) return
+    accion(() => llamar('eliminar', { userId: u.id }), 'Usuario eliminado', 'No se pudo eliminar al usuario.')
+  }
   async function crear(e) {
     e.preventDefault(); setBusy(true)
-    await accion(async () => { await llamar('crear', f); setF(vacio); setMsg('Usuario creado. Ya puede entrar y configurar su código de verificación.') })
+    const ok = await accion(() => llamar('crear', f), 'Usuario creado. Ya puede entrar y configurar su código de verificación.', 'No se pudo crear el usuario.')
+    if (ok) setF(vacio)
     setBusy(false)
   }
-  const restablecer = (u) => window.confirm(`¿Pedir verificación de nuevo a ${u.nombre || u.email}? ${AYUDA_VERIFICACION}`) &&
-    accion(async () => { await llamar('restablecer_verificacion', { userId: u.id }); setMsg('Verificación pedida de nuevo.') })
-
-  const eliminar = (u) => window.confirm(`¿Eliminar a ${u.nombre || u.email} (${u.email})? Ya no podrá entrar al sistema. Lo que registró (pagos, notas, cambios) se conserva en el historial.`) &&
-    accion(async () => { await llamar('eliminar', { userId: u.id }); setMsg('Usuario eliminado.') })
 
   return (
     <div className="bloque">
-      {msg && <p className="ok" role="status">{msg}</p>}
-      {err && <p className="error" role="alert">{err}</p>}
       {lista === null && <p className="nota">Cargando…</p>}
-      {lista?.map((u) => (
-        <div className="usuario" key={u.id}>
-          <div><b>{u.nombre || NOMBRE_PENDIENTE}</b><span className="nota">{u.email}</span></div>
-          <select value={u.rol} disabled={u.id === yo.id} onChange={(e) => cambiar(u, { rol: e.target.value })}>
-            <option value="vendedor">Vendedor</option><option value="admin">Administrador</option>
-          </select>
-          <span className={'sello ' + (u.activo ? 'activo' : 'inactivo')}>{u.activo ? 'Activo' : 'Inactivo'}</span>
-          {u.id !== yo.id && (
+      {lista?.map((u) => {
+        const propia = u.id === yo.id
+        const idPropia = `ayuda-propia-${u.id}`
+        const idVerif = `ayuda-verif-${u.id}`
+        return (
+          <div className={'usuario' + (propia ? ' propia' : '')} key={u.id}>
+            <div><b>{u.nombre || NOMBRE_PENDIENTE}{propia && <span className="nota"> (tú)</span>}</b><span className="nota">{u.email}</span></div>
+            <select value={u.rol} disabled={propia} aria-label={`Rol de ${nombre(u)}`} aria-describedby={propia ? idPropia : undefined} onChange={(e) => cambiarRol(u, e.target.value)}>
+              <option value="vendedor">{ROL.vendedor}</option><option value="admin">{ROL.admin}</option>
+            </select>
+            <span className={'sello ' + (u.activo ? 'activo' : 'inactivo')}>{u.activo ? 'Activo' : 'Inactivo'}</span>
             <div className="acciones">
-              <button className="btn sec peq2" onClick={() => cambiar(u, { activo: !u.activo })}>{u.activo ? 'Desactivar' : 'Activar'}</button>
-              <button className="btn sec peq2" onClick={() => restablecer(u)} title={AYUDA_VERIFICACION} aria-describedby={`ayuda-verif-${u.id}`}>Pedir verificación de nuevo</button>
-              <span id={`ayuda-verif-${u.id}`} className="sr-only">{AYUDA_VERIFICACION}</span>
+              <button className="btn sec peq2" disabled={propia} aria-describedby={propia ? idPropia : undefined} onClick={() => alternarActivo(u)}>{u.activo ? 'Desactivar' : 'Activar'}</button>
+              <button className="btn sec peq2" onClick={() => restablecer(u)} title={AYUDA_VERIFICACION} aria-describedby={idVerif}>Pedir verificación de nuevo</button>
+              <span id={idVerif} className="sr-only">{AYUDA_VERIFICACION}</span>
               <button className="btn sec peq2" onClick={() => setClaveDe(u)}>Cambiar contraseña</button>
-              <button className="btn peligro peq2" onClick={() => eliminar(u)}>Eliminar usuario</button>
+              <button className="btn peligro peq2" disabled={propia} aria-describedby={propia ? idPropia : undefined} onClick={() => eliminar(u)}>Eliminar usuario</button>
             </div>
-          )}
-        </div>
-      ))}
+            {propia && <p id={idPropia} className="ayuda">No puedes modificar tu propia cuenta desde aquí.</p>}
+          </div>
+        )
+      })}
       <form className="hoja plana" onSubmit={crear}>
         <h3>Crear usuario</h3>
         <div className="dos">
@@ -630,11 +716,13 @@ function Usuarios({ yo }) {
             <label>Contraseña<input type="text" minLength={8} value={f.password} onChange={set('password')} required autoComplete="off" aria-describedby={idClave} /></label>
             <p id={idClave} className="ayuda">Mínimo 8 caracteres.</p>
           </div>
-          <label>Rol<select value={f.rol} onChange={set('rol')}><option value="vendedor">Vendedor</option><option value="admin">Administrador</option></select></label>
+          <label>Rol<select value={f.rol} onChange={set('rol')}><option value="vendedor">{ROL.vendedor}</option><option value="admin">{ROL.admin}</option></select></label>
         </div>
         <button className="btn" disabled={busy}>{busy ? 'Creando…' : 'Crear usuario'}</button>
       </form>
-      {claveDe && <ClaveUsuario u={claveDe} cerrar={() => setClaveDe(null)} listo={() => { setMsg(`Contraseña de ${claveDe.nombre || claveDe.email} actualizada.`); setClaveDe(null) }} />}
+      {claveDe && <ClaveUsuario u={claveDe} cerrar={() => setClaveDe(null)} listo={() => { setAviso({ tipo: 'ok', texto: `Contraseña de ${nombre(claveDe)} actualizada` }); setClaveDe(null) }} />}
+      {dialogo}
+      <Aviso aviso={aviso} cerrar={() => setAviso(null)} />
     </div>
   )
 }

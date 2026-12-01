@@ -1784,6 +1784,135 @@ input::-ms-reveal {
   }
 }
 
+/* ---------- Fase 3: diálogo de confirmación, avisos, cuenta propia ---------- */
+
+dialog.confirmar {
+  width: min(440px, calc(100vw - 2rem));
+  padding: 0;
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--accent);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+}
+
+dialog.confirmar::backdrop {
+  background: var(--overlay);
+  backdrop-filter: blur(3px);
+}
+
+.confirmar-c {
+  display: grid;
+  gap: 1rem;
+  padding: 1.5rem;
+}
+
+.confirmar-c h2 {
+  font-size: 1.45rem;
+  line-height: 1.2;
+}
+
+.confirmar-c p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.toast-zona {
+  position: fixed;
+  z-index: 30;
+  bottom: 1rem;
+  left: 50%;
+  width: min(480px, calc(100vw - 2rem));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .8rem;
+  margin-top: .5rem;
+  padding: .75rem 1rem;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--success);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: var(--shadow-lg);
+  pointer-events: auto;
+}
+
+.toast.error {
+  border-left-color: var(--accent-2);
+}
+
+.toast-x {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.toast-x:hover {
+  border-color: var(--muted);
+}
+
+.usuario .ayuda {
+  grid-column: 1 / -1;
+}
+
+.usuario .sello {
+  justify-self: start;
+}
+
+/* "Cancelar" del diálogo: neutro, como las acciones no destructivas */
+.confirmar .confirmar-c .btn.sec {
+  border-color: var(--surface-2);
+  background: transparent;
+  color: var(--text);
+  box-shadow: none;
+}
+
+.confirmar .confirmar-c .btn.sec:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-2);
+  box-shadow: none;
+  transform: none;
+}
+
+/* Muestra de "Anulada" visible en la leyenda */
+.leyenda .t.anulada {
+  border-color: var(--input-border);
+  opacity: 1;
+}
+
+@media (max-width: 640px) {
+  .menu button {
+    padding: .75rem .35rem;
+    font-size: .9rem;
+    white-space: nowrap;
+  }
+}
+
+.usuario .acciones .btn:disabled {
+  border-color: var(--border);
+  background: transparent;
+  color: var(--disabled-text);
+  box-shadow: none;
+  filter: none;
+  opacity: 1;
+}
+
 @keyframes fondo-ondas {
   from {
     transform: scale(1) translate3d(-.4%, 0, 0);
