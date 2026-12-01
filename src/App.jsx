@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { supabase } from './supabase'
 import { exportarRifa, exportarCaja } from './exportar'
 import logo from './logo.js'
@@ -60,11 +60,18 @@ function Confirmar({ titulo, texto, boton, peligro, onAceptar, onCancelar }) {
   const ref = useRef(null)
   const cancelarRef = useRef(null)
   const idT = useId(), idD = useId()
+  const previoRef = useRef(undefined)
+  if (previoRef.current === undefined) previoRef.current = document.activeElement
   useEffect(() => {
     const d = ref.current
+    const previo = previoRef.current
     if (!d.open) d.showModal()
     cancelarRef.current?.focus()
-    return () => { if (d.open) d.close() }
+    // Al desmontar, el <dialog> ya no está en el DOM y el navegador no restaura el foco: se hace a mano
+    return () => {
+      if (d.open) d.close()
+      if (previo?.isConnected) previo.focus()
+    }
   }, [])
   return (
     <dialog ref={ref} className="confirmar" aria-labelledby={idT} aria-describedby={idD}
@@ -111,7 +118,63 @@ function Aviso({ aviso, cerrar }) {
   )
 }
 
+// Modal (.velo > .hoja): Esc cierra, el foco entra al primer campo al abrir
+// y vuelve al botón que lo abrió al cerrar. Si hay un <dialog> de confirmación abierto encima, Esc es suyo.
+function useModal(cerrar) {
+  const idTitulo = useId()
+  const cerrarRef = useRef(cerrar)
+  cerrarRef.current = cerrar
+  // Se captura en el primer render: el ref de callback enfoca el campo antes de que corran los efectos
+  const previoRef = useRef(undefined)
+  if (previoRef.current === undefined) previoRef.current = document.activeElement
+  useEffect(() => {
+    const previo = previoRef.current
+    const tecla = (e) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) cerrarRef.current() }
+    document.addEventListener('keydown', tecla)
+    return () => {
+      document.removeEventListener('keydown', tecla)
+      if (previo?.isConnected) previo.focus()
+    }
+  }, [])
+  // ref de callback: enfoca el primer campo cuando el panel aparece (aunque se monte después, como en Boleta)
+  const panel = useCallback((el) => {
+    if (!el) return
+    const primero = el.querySelector('input:not([disabled]), select:not([disabled]), textarea:not([disabled])') || el.querySelector('button:not([disabled])')
+    primero?.focus()
+  }, [])
+  return [panel, idTitulo]
+}
+
 // Campo de dinero: muestra los puntos de miles mientras se escribe (37000 se ve 37.000)
+// Valor en miles de pesos (75 = $75.000): solo enteros > 0
+const pesosCO = new Intl.NumberFormat('es-CO')
+const MSG_MILES = 'Escribe el valor en miles, solo números. Ejemplo: 75 para $75.000.'
+const milesValidos = (v) => /^\d+$/.test(v) && Number(v) > 0
+function CampoMiles({ id, value, onChange, idAyuda }) {
+  const [tocado, setTocado] = useState(false)
+  const ref = useRef(null)
+  const idVista = useId(), idError = useId()
+  const valido = milesValidos(value)
+  const error = value !== '' && !valido
+  // El mensaje propio también aparece en la validación nativa del formulario
+  useEffect(() => { ref.current?.setCustomValidity(error ? MSG_MILES : '') }, [error])
+  return (
+    <>
+      <div className={'miles' + (error && tocado ? ' invalido' : '')}>
+        <span className="miles-pre" aria-hidden="true">$</span>
+        <input ref={ref} id={id} className="miles-in" inputMode="numeric" pattern="[0-9]*" autoComplete="off" placeholder="75"
+          aria-label="Valor de la boleta en miles de pesos" aria-invalid={error && tocado}
+          aria-describedby={[idAyuda, idVista, error && tocado ? idError : ''].filter(Boolean).join(' ')}
+          value={value} onChange={(e) => onChange(e.target.value.trim())} onBlur={() => setTocado(true)} required />
+        <span className="miles-suf" aria-hidden="true">.000</span>
+      </div>
+      <p id={idAyuda} className="ayuda">En miles de pesos. Ejemplo: 75 = $75.000</p>
+      {error && tocado && <p id={idError} className="error campo-error" role="alert">{MSG_MILES}</p>}
+      <p id={idVista} className="vista-previa" role="status">{valido ? `Cada boleta: $${pesosCO.format(Number(value) * 1000)}` : ''}</p>
+    </>
+  )
+}
+
 const normalizar = (v) => { const n = Number(v); return n > 0 && n < 1000 ? n * 1000 : n }
 function Dinero({ value, onChange, ...resto }) {
   return (
@@ -179,31 +242,33 @@ function Login() {
 }
 
 function NuevaRifa({ cerrar, listo }) {
-  const idValor = useId(), idCant = useId()
+  const idValor = useId(), idCant = useId(), idPrecio = useId()
+  const [panel, idTitulo] = useModal(cerrar)
   const [f, setF] = useState({ nombre: '', premio: '', loteria: '', fecha_sorteo: '', precio_boleta: '', total_boletas: '1000' })
   const [err, setErr] = useState('')
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   async function crear(e) {
     e.preventDefault()
+    if (!milesValidos(f.precio_boleta)) { setErr(MSG_MILES); document.getElementById(idPrecio)?.focus(); return }
     const { error } = await supabase.from('rifas').insert({
       nombre: f.nombre, premio: f.premio || null, loteria: f.loteria || null,
-      fecha_sorteo: f.fecha_sorteo || null, precio_boleta: normalizar(f.precio_boleta), total_boletas: Number(f.total_boletas),
+      fecha_sorteo: f.fecha_sorteo || null, precio_boleta: Number(f.precio_boleta) * 1000, total_boletas: Number(f.total_boletas),
     })
     if (error) setErr(mensajeError(error, 'No se pudo crear la rifa.')); else listo()
   }
   return (
     <div className="velo" onClick={cerrar}>
-      <form className="hoja" onClick={(e) => e.stopPropagation()} onSubmit={crear}>
-        <h2>Nueva rifa</h2>
+      <form className="hoja" ref={panel} role="dialog" aria-modal="true" aria-labelledby={idTitulo} onClick={(e) => e.stopPropagation()} onSubmit={crear}>
+        <h2 id={idTitulo}>Nueva rifa</h2>
         <p className="nota">Al crearla se generan automáticamente las boletas, desde la 001 hasta la cantidad que indiques.</p>
-        <label>Nombre de la rifa<input value={f.nombre} onChange={set('nombre')} required /></label>
-        <label>Premio<input value={f.premio} onChange={set('premio')} /></label>
-        <label>Lotería con la que se juega<input value={f.loteria} onChange={set('loteria')} /></label>
+        <label>Nombre de la rifa<input value={f.nombre} onChange={set('nombre')} placeholder="Ej.: Gran rifa de diciembre" required /></label>
+        <label>Premio<input value={f.premio} onChange={set('premio')} placeholder="Ej.: Moto Yamaha NMAX" /></label>
+        <label>Lotería con la que se juega<input value={f.loteria} onChange={set('loteria')} placeholder="Ej.: Lotería de Medellín" /></label>
         <div className="dos">
           <label>Fecha del sorteo<input type="date" value={f.fecha_sorteo} onChange={set('fecha_sorteo')} /></label>
           <div className="campo">
-            <label>Valor de la boleta<Dinero value={f.precio_boleta} onChange={(v) => setF({ ...f, precio_boleta: v })} placeholder="75.000" required aria-describedby={idValor} /></label>
-            <p id={idValor} className="ayuda">Escribe 75 para $75.000.</p>
+            <label htmlFor={idPrecio}>Valor de la boleta</label>
+            <CampoMiles id={idPrecio} idAyuda={idValor} value={f.precio_boleta} onChange={(v) => setF({ ...f, precio_boleta: v })} />
           </div>
         </div>
         <div className="campo">
@@ -269,6 +334,7 @@ function Rifas({ perfil, abrir }) {
 function Boleta({ id, r, perfil, cerrar, recargar }) {
   const idValor = useId()
   const [dialogo, confirmar] = useConfirmar()
+  const [panel, idTitulo] = useModal(cerrar)
   const [b, setB] = useState(null)
   const [pagos, setPagos] = useState([])
   const [f, setF] = useState({ nombre: '', apellido: '', cedula: '', celular: '' })
@@ -317,9 +383,9 @@ function Boleta({ id, r, perfil, cerrar, recargar }) {
 
   return (
     <div className="velo" onClick={cerrar}>
-      <div className="hoja" onClick={(e) => e.stopPropagation()}>
+      <div className="hoja" ref={panel} role="dialog" aria-modal="true" aria-labelledby={idTitulo} onClick={(e) => e.stopPropagation()}>
         <div className="hoja-cab">
-          <h2>Boleta <span className="num">{pad(b.numero)}</span></h2>
+          <h2 id={idTitulo}>Boleta <span className="num">{pad(b.numero)}</span></h2>
           <span className={'sello ' + b.estado}>{ESTADO[b.estado]}</span>
         </div>
         <form onSubmit={guardar}>
@@ -349,7 +415,7 @@ function Boleta({ id, r, perfil, cerrar, recargar }) {
             <form onSubmit={pagar} className="nuevo-pago">
               <div className="campo">
                 <label>Valor del pago {siguiente}
-                  <Dinero value={valor} onChange={setValor} placeholder={fmt(sugerido)} required aria-describedby={idValor} />
+                  <Dinero value={valor} onChange={setValor} placeholder={`Ej.: ${fmt(sugerido)}`} required aria-describedby={idValor} />
                 </label>
                 <p id={idValor} className="ayuda">Escribe 12 para $12.000.</p>
               </div>
@@ -401,7 +467,7 @@ function Notas({ rifaId, perfil }) {
     <details className="notas">
       <summary>Notas de la rifa ({lista.length})</summary>
       <form onSubmit={agregar}>
-        <textarea rows={3} maxLength={1000} placeholder="Escribe un detalle para acordarte…" aria-label="Nueva nota" value={texto} onChange={(e) => setTexto(e.target.value)} required />
+        <label className="ancho">Nueva nota<textarea rows={3} maxLength={1000} placeholder="Ej.: Ana paga el saldo el viernes" value={texto} onChange={(e) => setTexto(e.target.value)} required /></label>
         <button className="btn sec peq2" disabled={!texto.trim()}>Agregar nota</button>
       </form>
       {err && <p className="error" role="alert">{err}</p>}
@@ -418,6 +484,7 @@ function Notas({ rifaId, perfil }) {
 }
 
 function Cantidad({ r, cerrar, listo }) {
+  const [panel, idTitulo] = useModal(cerrar)
   const [n, setN] = useState(String(r.total_boletas))
   const [err, setErr] = useState('')
   async function guardar(e) {
@@ -427,8 +494,8 @@ function Cantidad({ r, cerrar, listo }) {
   }
   return (
     <div className="velo" onClick={cerrar}>
-      <form className="hoja" onClick={(e) => e.stopPropagation()} onSubmit={guardar}>
-        <h2>Cantidad de boletas</h2>
+      <form className="hoja" ref={panel} role="dialog" aria-modal="true" aria-labelledby={idTitulo} onClick={(e) => e.stopPropagation()} onSubmit={guardar}>
+        <h2 id={idTitulo}>Cantidad de boletas</h2>
         <p className="nota">Hoy la rifa tiene {plural(r.total_boletas, 'boleta', 'boletas')} (de la 001 a la {pad(r.total_boletas)}). Si aumentas, se agregan boletas nuevas al final. Si reduces, se quitan las últimas, y solo si todavía están libres.</p>
         <label>Nueva cantidad<input type="number" min="1" max="10000" value={n} onChange={(e) => setN(e.target.value)} required autoFocus /></label>
         {err && <p className="error" role="alert">{err}</p>}
@@ -439,6 +506,7 @@ function Cantidad({ r, cerrar, listo }) {
 }
 
 function EliminarRifa({ r, cerrar, listo }) {
+  const [panel, idTitulo] = useModal(cerrar)
   const [txt, setTxt] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
@@ -449,8 +517,8 @@ function EliminarRifa({ r, cerrar, listo }) {
   }
   return (
     <div className="velo" onClick={cerrar}>
-      <form className="hoja" onClick={(e) => e.stopPropagation()} onSubmit={eliminar}>
-        <h2>Eliminar rifa</h2>
+      <form className="hoja" ref={panel} role="dialog" aria-modal="true" aria-labelledby={idTitulo} onClick={(e) => e.stopPropagation()} onSubmit={eliminar}>
+        <h2 id={idTitulo}>Eliminar rifa</h2>
         <p>Vas a eliminar <b>{r.nombre}</b> con todas sus boletas, pagos y notas. Esto no se puede deshacer.</p>
         {r.vendidas > 0 && <p className="error" role="alert">Esta rifa tiene {plural(r.vendidas, 'boleta vendida', 'boletas vendidas')} y {money(r.recaudado)} recaudados.</p>}
         <p className="nota">Queda un resumen en el Historial de cambios con quién la eliminó, cuándo y los datos de las boletas vendidas.</p>
@@ -536,7 +604,7 @@ function Rifa({ id, perfil, volver }) {
       )}
       <Notas rifaId={id} perfil={perfil} />
       <section className="panel">
-        <input className="buscar" type="search" aria-label="Buscar boletas por número, nombre o cédula" placeholder="Buscar por número, nombre o cédula" value={q} onChange={(e) => setQ(e.target.value)} />
+        <label>Buscar por número, nombre o cédula<input className="buscar" type="search" placeholder="Ej.: 015, Ana o 1020304050" value={q} onChange={(e) => setQ(e.target.value)} /></label>
         <div className="leyenda">
           {['libre', 'reservada', 'con_abono', 'cancelada', 'anulada'].map((e) => <span key={e}><i className={'t ' + e} aria-hidden="true" />{ESTADO[e]}</span>)}
         </div>
@@ -596,6 +664,7 @@ const describir = (a) => {
 
 function ClaveUsuario({ u, cerrar, listo }) {
   const idAyuda = useId()
+  const [panel, idTitulo] = useModal(cerrar)
   const [clave, setClave] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
@@ -611,8 +680,8 @@ function ClaveUsuario({ u, cerrar, listo }) {
   }
   return (
     <div className="velo" onClick={cerrar}>
-      <form className="hoja" onClick={(e) => e.stopPropagation()} onSubmit={guardar}>
-        <h2>Nueva contraseña</h2>
+      <form className="hoja" ref={panel} role="dialog" aria-modal="true" aria-labelledby={idTitulo} onClick={(e) => e.stopPropagation()} onSubmit={guardar}>
+        <h2 id={idTitulo}>Nueva contraseña</h2>
         <p className="nota">Para <b>{u.nombre || u.email}</b>. Si está dentro del sistema, su sesión se cierra y tendrá que entrar con la contraseña nueva. Díselo en persona o por un medio seguro. Después podrá cambiarla en «Mi cuenta».</p>
         <div className="campo">
           <label>Contraseña nueva<input type="text" minLength={8} value={clave} onChange={(e) => setClave(e.target.value)} required autoComplete="off" autoFocus aria-describedby={idAyuda} /></label>
