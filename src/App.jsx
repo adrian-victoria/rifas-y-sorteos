@@ -349,7 +349,7 @@ function Boleta({ id, r, perfil, cerrar, recargar }) {
   const activos = pagos.filter((p) => !p.anulado)
   const pagado = activos.reduce((s, p) => s + Number(p.valor), 0)
   const pendiente = Number(b.precio) - pagado
-  const siguiente = activos.some((p) => p.numero_pago === 1) ? 2 : 1
+ const siguiente = [1, 2, 3].find((n) => !activos.some((p) => p.numero_pago === n))
   const sugerido = siguiente === 1 ? Math.ceil(b.precio / 2) : pendiente
   const anulada = b.estado === 'anulada'
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
@@ -406,7 +406,7 @@ function Boleta({ id, r, perfil, cerrar, recargar }) {
               <span className="nota">{new Date(p.fecha).toLocaleDateString('es-CO')}</span>
             </div>
           ))}
-          {!anulada && b.nombre && pendiente > 0 && activos.length < 2 && (
+          {!anulada && b.nombre && pendiente > 0 && activos.length < 3 && (
             <form onSubmit={pagar} className="nuevo-pago">
               <div className="campo">
                 <label htmlFor={idPago}>Valor del pago {siguiente}</label>
