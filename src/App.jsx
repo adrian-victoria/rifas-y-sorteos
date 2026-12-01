@@ -25,7 +25,7 @@ function Dato({ tipo, valor, etiqueta }) {
   return (
     <div className="tarjeta-d">
       <span className="ico"><Icono tipo={tipo} /></span>
-      <span className="tx"><b>{valor}</b><span>{etiqueta}</span></span>
+      <span className="tx"><b className={valor === money(0) ? 'cero' : undefined}>{valor}</b><span>{etiqueta}</span></span>
     </div>
   )
 }
@@ -145,7 +145,7 @@ function Rifas({ perfil, abrir }) {
         {lista?.map((r) => (
           <button key={r.rifa_id} className="rifa" onClick={() => abrir(r.rifa_id)}>
             <span className="rifa-n">{r.nombre}</span>
-            <span className="barra"><i style={{ width: (r.vendidas / r.total_boletas) * 100 + '%' }} /></span>
+            <span className="barra">{r.vendidas > 0 && <i style={{ width: (r.vendidas / r.total_boletas) * 100 + '%' }} />}</span>
             <span className="rifa-d">{r.vendidas} de {r.total_boletas} boletas vendidas</span>
             <span className="rifa-d">{r.libres} libres, {r.canceladas} canceladas</span>
           </button>
@@ -540,7 +540,7 @@ function Usuarios({ yo }) {
           <select value={u.rol} disabled={u.id === yo.id} onChange={(e) => cambiar(u, { rol: e.target.value })}>
             <option value="vendedor">Vendedor</option><option value="admin">Administrador</option>
           </select>
-          <span className={'sello ' + (u.activo ? 'cancelada' : 'anulada')}>{u.activo ? 'Activo' : 'Inactivo'}</span>
+          <span className={'sello ' + (u.activo ? 'activo' : 'inactivo')}>{u.activo ? 'Activo' : 'Inactivo'}</span>
           {u.id !== yo.id && (
             <div className="acciones">
               <button className="btn sec peq2" onClick={() => cambiar(u, { activo: !u.activo })}>{u.activo ? 'Desactivar' : 'Activar'}</button>
