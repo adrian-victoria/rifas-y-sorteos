@@ -59,6 +59,8 @@
   --cab-hover: rgba(255, 255, 255, .06);
 
   --mask: #000;
+  --z-header: 50;
+  --z-modal: 100;
   --radius-sm: 8px;
   --t: 200ms ease;
   --serif: 'Cormorant Garamond', Georgia, serif;
@@ -550,7 +552,7 @@ input::-ms-reveal {
   --text: var(--cab-text);
   --surface-2: var(--cab-line);
   position: relative;
-  z-index: 2;
+  z-index: var(--z-header);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -611,7 +613,6 @@ input::-ms-reveal {
 
 .pagina {
   position: relative;
-  z-index: 1;
   max-width: 1000px;
   margin: 0 auto;
   padding: 1.5rem 1rem 3rem;
@@ -903,12 +904,12 @@ input::-ms-reveal {
 
 .velo {
   position: fixed;
-  z-index: 10;
+  z-index: var(--z-modal);
   inset: 0;
   display: grid;
-  overflow: auto;
+  overflow: hidden;
   place-items: center;
-  padding: 1rem;
+  padding: 16px;
   background: var(--overlay);
   backdrop-filter: blur(5px);
 }
@@ -1707,6 +1708,150 @@ input::-ms-reveal {
 .pagina .bloque-rifa .caja div {
   background: var(--bg-2);
   box-shadow: none;
+}
+
+/* ---------- Modal (.velo > .hoja): nunca más alto que la pantalla ----------
+   El panel hace scroll; el título queda pegado arriba y los botones abajo. */
+
+body:has(.velo) {
+  overflow: hidden;
+}
+
+.velo > .hoja {
+  width: min(640px, 100%);
+  max-width: none;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  padding: 0 1.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.velo > .hoja > h2:first-child,
+.velo > .hoja > .hoja-cab:first-child {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  flex-shrink: 0;
+  margin: 0 -1.5rem;
+  padding: 1.25rem 1.5rem .75rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.velo > .hoja > .acciones:last-of-type {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  flex-shrink: 0;
+  margin: 0 -1.5rem;
+  padding: .9rem 1.5rem 1.25rem;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+/* ---------- Campos: misma altura, placeholders como ejemplo ---------- */
+
+input:not([type="checkbox"]):not([type="radio"]),
+select {
+  height: 3rem;
+}
+
+input::placeholder,
+textarea::placeholder {
+  font-style: normal;
+  font-weight: 400;
+}
+
+.dos {
+  align-items: start;
+}
+
+.ancho {
+  justify-self: stretch;
+}
+
+/* Campo en miles: [ $ | 75 | .000 ]. El contenedor lleva borde y foco; el input no. */
+.miles {
+  display: flex;
+  align-items: stretch;
+  height: 3rem;
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-2);
+  transition: border-color var(--t), box-shadow var(--t);
+}
+
+.miles:hover {
+  border-color: var(--muted);
+}
+
+.miles:focus-within {
+  border-color: var(--accent-2);
+  box-shadow: var(--glow-soft);
+}
+
+.miles.invalido {
+  border-color: var(--accent-text);
+}
+
+.miles-pre,
+.miles-suf {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding: 0 .8rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.miles-pre {
+  border-right: 1px solid var(--border);
+}
+
+.miles-suf {
+  border-left: 1px solid var(--border);
+}
+
+.campo .miles .miles-in {
+  flex: 1;
+  min-width: 0;
+  height: auto;
+  padding: 0 .8rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.campo .miles .miles-in:focus,
+.campo .miles .miles-in:focus-visible {
+  border: 0;
+  outline: none;
+  box-shadow: none;
+}
+
+.campo .miles .miles-in::-webkit-inner-spin-button,
+.campo .miles .miles-in::-webkit-outer-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.vista-previa {
+  margin: 0;
+  color: var(--text);
+  font-size: .9rem;
+  font-weight: 700;
+}
+
+.campo-error {
+  margin: 0;
+  font-size: .85rem;
 }
 
 /* ---------- Fase 2: ayudas, tarjetas, header ---------- */
