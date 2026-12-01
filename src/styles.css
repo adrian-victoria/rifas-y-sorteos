@@ -1138,24 +1138,6 @@ input::-ms-reveal {
 
 /* ---------- Inputs compuestos ---------- */
 
-.dinero {
-  position: relative;
-  display: block;
-}
-
-.dinero::before {
-  position: absolute;
-  top: 50%;
-  left: .8rem;
-  color: var(--muted);
-  content: '$';
-  transform: translateY(-50%);
-}
-
-.dinero input {
-  padding-left: 1.7rem;
-}
-
 .clave {
   position: relative;
   display: block;
@@ -1547,8 +1529,7 @@ input::-ms-reveal {
 :root[data-tema="oscuro"] .vacio,
 :root[data-tema="oscuro"] .rifa-d,
 :root[data-tema="oscuro"] .caja span,
-:root[data-tema="oscuro"] .tabs button,
-:root[data-tema="oscuro"] .dinero::before {
+:root[data-tema="oscuro"] .tabs button {
   color: var(--muted);
 }
 

@@ -145,46 +145,38 @@ function useModal(cerrar) {
   return [panel, idTitulo]
 }
 
-// Campo de dinero: muestra los puntos de miles mientras se escribe (37000 se ve 37.000)
-// Valor en miles de pesos (75 = $75.000): solo enteros > 0
+// Valores en miles de pesos: 75 = $75.000; en pagos también 37,5 = $37.500
 const pesosCO = new Intl.NumberFormat('es-CO')
 const MSG_MILES = 'Escribe el valor en miles, solo números. Ejemplo: 75 para $75.000.'
-const milesValidos = (v) => /^\d+$/.test(v) && Number(v) > 0
-function CampoMiles({ id, value, onChange, idAyuda }) {
+const MSG_PAGO = 'Escribe el valor en miles, solo números. Ejemplo: 12 para $12.000 o 37,5 para $37.500.'
+const deMiles = (v) => Math.round(Number(String(v).replace(',', '.')) * 1000)
+const aMiles = (pesos) => String(pesos / 1000).replace('.', ',')
+const milesValidos = (v, decimales = false) => (decimales ? /^\d+(,\d{1,3})?$/ : /^\d+$/).test(v) && deMiles(v) > 0
+function CampoMiles({ id, value, onChange, idAyuda, etiqueta, ayuda, vista, mensaje = MSG_MILES, ejemplo = '75', decimales = false }) {
   const [tocado, setTocado] = useState(false)
   const ref = useRef(null)
   const idVista = useId(), idError = useId()
-  const valido = milesValidos(value)
+  const valido = milesValidos(value, decimales)
   const error = value !== '' && !valido
   // El mensaje propio también aparece en la validación nativa del formulario
-  useEffect(() => { ref.current?.setCustomValidity(error ? MSG_MILES : '') }, [error])
+  useEffect(() => { ref.current?.setCustomValidity(error ? mensaje : '') }, [error, mensaje])
   return (
     <>
       <div className={'miles' + (error && tocado ? ' invalido' : '')}>
         <span className="miles-pre" aria-hidden="true">$</span>
-        <input ref={ref} id={id} className="miles-in" inputMode="numeric" pattern="[0-9]*" autoComplete="off" placeholder="75"
-          aria-label="Valor de la boleta en miles de pesos" aria-invalid={error && tocado}
+        <input ref={ref} id={id} className="miles-in" inputMode={decimales ? 'decimal' : 'numeric'} pattern={decimales ? '[0-9]+(,[0-9]{1,3})?' : '[0-9]*'}
+          autoComplete="off" placeholder={ejemplo} aria-label={etiqueta} aria-invalid={error && tocado}
           aria-describedby={[idAyuda, idVista, error && tocado ? idError : ''].filter(Boolean).join(' ')}
           value={value} onChange={(e) => onChange(e.target.value.trim())} onBlur={() => setTocado(true)} required />
         <span className="miles-suf" aria-hidden="true">.000</span>
       </div>
-      <p id={idAyuda} className="ayuda">En miles de pesos. Ejemplo: 75 = $75.000</p>
-      {error && tocado && <p id={idError} className="error campo-error" role="alert">{MSG_MILES}</p>}
-      <p id={idVista} className="vista-previa" role="status">{valido ? `Cada boleta: $${pesosCO.format(Number(value) * 1000)}` : ''}</p>
+      <p id={idAyuda} className="ayuda">{ayuda}</p>
+      {error && tocado && <p id={idError} className="error campo-error" role="alert">{mensaje}</p>}
+      <p id={idVista} className="vista-previa" role="status">{valido ? `${vista}: $${pesosCO.format(deMiles(value))}` : ''}</p>
     </>
   )
 }
 
-const normalizar = (v) => { const n = Number(v); return n > 0 && n < 1000 ? n * 1000 : n }
-function Dinero({ value, onChange, ...resto }) {
-  return (
-    <span className="dinero">
-      <input {...resto} inputMode="numeric" autoComplete="off" value={value === '' ? '' : fmt(value)}
-        onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 10))}
-        onBlur={() => { if (value !== '') onChange(String(normalizar(value))) }} />
-    </span>
-  )
-}
 const pad = (n) => String(n).padStart(3, '0')
 const norm = (x) => String(x ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 // Texto visible de cada estado (el valor guardado no cambia: 'cancelada' se muestra como "Pagada")
@@ -268,7 +260,8 @@ function NuevaRifa({ cerrar, listo }) {
           <label>Fecha del sorteo<input type="date" value={f.fecha_sorteo} onChange={set('fecha_sorteo')} /></label>
           <div className="campo">
             <label htmlFor={idPrecio}>Valor de la boleta</label>
-            <CampoMiles id={idPrecio} idAyuda={idValor} value={f.precio_boleta} onChange={(v) => setF({ ...f, precio_boleta: v })} />
+            <CampoMiles id={idPrecio} idAyuda={idValor} value={f.precio_boleta} onChange={(v) => setF({ ...f, precio_boleta: v })}
+              etiqueta="Valor de la boleta en miles de pesos" ayuda="En miles de pesos. Ejemplo: 75 = $75.000" vista="Cada boleta" />
           </div>
         </div>
         <div className="campo">
@@ -332,7 +325,7 @@ function Rifas({ perfil, abrir }) {
 }
 
 function Boleta({ id, r, perfil, cerrar, recargar }) {
-  const idValor = useId()
+  const idValor = useId(), idPago = useId()
   const [dialogo, confirmar] = useConfirmar()
   const [panel, idTitulo] = useModal(cerrar)
   const [b, setB] = useState(null)
@@ -367,8 +360,9 @@ function Boleta({ id, r, perfil, cerrar, recargar }) {
   }
   async function pagar(e) {
     e.preventDefault(); setErr('')
-    const v = normalizar(valor)
-    if (!v) { setErr('Falta el valor del pago. Escríbelo para poder registrarlo.'); return }
+    if (!valor) { setErr('Falta el valor del pago. Escríbelo para poder registrarlo.'); return }
+    if (!milesValidos(valor, true)) { setErr(MSG_PAGO); document.getElementById(idPago)?.focus(); return }
+    const v = deMiles(valor)
     if (v > pendiente) { setErr(`El pago supera lo que falta por pagar. Escribe un valor de máximo ${money(pendiente)}.`); return }
     const { error } = await supabase.from('pagos').insert({
       boleta_id: id, numero_pago: siguiente, valor: v, metodo,
@@ -414,14 +408,14 @@ function Boleta({ id, r, perfil, cerrar, recargar }) {
           {!anulada && b.nombre && pendiente > 0 && activos.length < 2 && (
             <form onSubmit={pagar} className="nuevo-pago">
               <div className="campo">
-                <label>Valor del pago {siguiente}
-                  <Dinero value={valor} onChange={setValor} placeholder={`Ej.: ${fmt(sugerido)}`} required aria-describedby={idValor} />
-                </label>
-                <p id={idValor} className="ayuda">Escribe 12 para $12.000.</p>
+                <label htmlFor={idPago}>Valor del pago {siguiente}</label>
+                <CampoMiles id={idPago} idAyuda={idValor} value={valor} onChange={setValor} decimales ejemplo={aMiles(sugerido)}
+                  etiqueta={`Valor del pago ${siguiente} en miles de pesos`} ayuda="En miles de pesos. Ejemplo: 12 = $12.000; 37,5 = $37.500"
+                  vista="Este pago" mensaje={MSG_PAGO} />
               </div>
               <div className="acciones atajos">
-                {siguiente === 1 && Math.ceil(b.precio / 2) < pendiente && <button type="button" className="btn sec peq2" onClick={() => setValor(String(Math.ceil(b.precio / 2)))}>Mitad ({money(Math.ceil(b.precio / 2))})</button>}
-                <button type="button" className="btn sec peq2" onClick={() => setValor(String(pendiente))}>Saldo completo ({money(pendiente)})</button>
+                {siguiente === 1 && Math.ceil(b.precio / 2) < pendiente && <button type="button" className="btn sec peq2" onClick={() => setValor(aMiles(Math.ceil(b.precio / 2)))}>Mitad ({money(Math.ceil(b.precio / 2))})</button>}
+                <button type="button" className="btn sec peq2" onClick={() => setValor(aMiles(pendiente))}>Saldo completo ({money(pendiente)})</button>
               </div>
               <label>Forma de pago
                 <select value={metodo} onChange={(e) => setMetodo(e.target.value)}>
