@@ -2125,3 +2125,16 @@ dialog.confirmar::backdrop {
     transform: none !important;
   }
 }
+/* Mientras haya una ventana abierta, el encabezado queda por debajo */
+body:has(.velo) .cab {
+  position: static;
+  z-index: auto;
+}
+
+.velo {
+  z-index: 1000;
+}
+
+.toast-zona {
+  z-index: 1100;
+}
