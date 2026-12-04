@@ -2145,3 +2145,193 @@ body:has(.velo) .cab {
 .toast-zona {
   z-index: 1100;
 }
+/* ==========================================================================
+   TEMA VERDE: rayas verdes de fondo
+   Pegar al FINAL de styles.css (después de la última llave).
+   Cambia la paleta roja por verde y pone el fondo de rayas, en claro y oscuro.
+   ========================================================================== */
+
+/* ---------- Paleta del tema claro ---------- */
+:root {
+  --bg: #f5faf6;
+  --bg-2: #e9f3ec;
+  --surface-2: #dbeadf;
+  --border: #dbeadf;
+  --border-strong: #b9d3c1;
+  --input-border: #6d8c79;
+  --text: #16211a;
+  --muted: #587062;
+
+  --accent: #0f9d58;
+  --accent-2: #22c55e;
+  --accent-dark: #0a6a3a;
+  --accent-text: #0a6a3a;
+  --accent-hover-1: #0c8449;
+  --accent-hover-2: #064e2b;
+
+  /* El rojo queda solo para lo que es peligro o error */
+  --danger: #c0392b;
+  --danger-dark: #962d22;
+  --danger-rgb: 192, 57, 43;
+
+  --accent-rgb: 15, 157, 88;
+  --accent-2-rgb: 34, 197, 94;
+  --graphite-rgb: 40, 70, 52;
+  --shade-rgb: 16, 36, 26;
+
+  --abono-fill: #bfe6cd;
+  --disabled-bg: #edf2ee;
+  --disabled-text: #85928a;
+  --overlay: rgba(10, 22, 15, .55);
+  --shadow: 0 8px 24px rgba(16, 36, 26, .08);
+  --shadow-lg: 0 24px 70px rgba(16, 36, 26, .14);
+  --shadow-btn: 0 6px 16px rgba(10, 106, 58, .24);
+  --glow: 0 0 18px rgba(15, 157, 88, .32);
+  --glow-sel: 0 0 10px rgba(34, 197, 94, .32);
+  --glow-soft: 0 0 0 3px rgba(15, 157, 88, .2);
+
+  --cab-bg: #0d1a12;
+  --cab-bg-2: #13241a;
+  --cab-tint: #0e3a22;
+}
+
+/* ---------- Paleta del tema oscuro ---------- */
+:root[data-tema="oscuro"] {
+  --bg: #07110b;
+  --bg-2: #0c1a11;
+  --surface: #111e16;
+  --surface-2: #1b2d22;
+  --border: #1b2d22;
+  --border-strong: #2b4636;
+  --input-border: #5f7f6c;
+  --text: #eef6f0;
+  --muted: #93aa9c;
+
+  --accent: #16a34a;
+  --accent-2: #4ade80;
+  --accent-dark: #0b6b34;
+  --accent-text: #4ade80;
+  --accent-hover-1: #128a3e;
+  --accent-hover-2: #075a2a;
+
+  --danger: #ff7b7b;
+  --danger-dark: #a8302f;
+  --danger-rgb: 255, 123, 123;
+
+  --accent-rgb: 22, 163, 74;
+  --accent-2-rgb: 74, 222, 128;
+  --graphite-rgb: 30, 60, 42;
+  --shade-rgb: 0, 0, 0;
+
+  --abono-fill: #14532d;
+  --disabled-bg: #142019;
+  --disabled-text: #6c8275;
+  --overlay: rgba(2, 8, 5, .74);
+  --glow: 0 0 18px rgba(34, 197, 94, .42);
+  --glow-sel: 0 0 12px rgba(74, 222, 128, .35);
+  --glow-soft: 0 0 0 3px rgba(34, 197, 94, .24);
+  --surface-glass: rgba(17, 30, 22, .94);
+  --bg-glass: rgba(7, 17, 11, .82);
+
+  --cab-bg: #040a06;
+  --cab-bg-2: #0a150e;
+  --cab-tint: #0b2a18;
+  --cab-text: #eef6f0;
+  --cab-muted: #93aa9c;
+  --cab-line: #2b4636;
+}
+
+/* ---------- Fondo de rayas verdes ---------- */
+body::before {
+  background:
+    radial-gradient(ellipse at 82% 0%, rgba(var(--accent-2-rgb), .16), transparent 45%),
+    repeating-linear-gradient(115deg,
+      transparent 0 44px,
+      rgba(var(--accent-rgb), .11) 44px 76px,
+      transparent 76px 92px,
+      rgba(var(--accent-2-rgb), .30) 92px 95px);
+  background-repeat: no-repeat, repeat;
+  opacity: 1;
+  mask-image: none;
+}
+
+:root[data-tema="oscuro"] body::before {
+  background:
+    radial-gradient(ellipse at 82% 0%, rgba(var(--accent-rgb), .24), transparent 45%),
+    repeating-linear-gradient(115deg,
+      transparent 0 44px,
+      rgba(var(--accent-rgb), .17) 44px 76px,
+      transparent 76px 92px,
+      rgba(var(--accent-2-rgb), .38) 92px 95px);
+  background-repeat: no-repeat, repeat;
+}
+
+/* Se quitan los puntitos del fondo anterior */
+body::after,
+:root[data-tema="oscuro"] body::after,
+.login::after,
+:root[data-tema="oscuro"] .login::after {
+  background-image: none;
+}
+
+/* Pantalla de entrada: rayas más marcadas */
+.login::before,
+:root[data-tema="oscuro"] .login::before {
+  background:
+    radial-gradient(ellipse at 20% 100%, rgba(var(--accent-2-rgb), .22), transparent 45%),
+    repeating-linear-gradient(115deg,
+      transparent 0 44px,
+      rgba(var(--accent-rgb), .16) 44px 76px,
+      transparent 76px 92px,
+      rgba(var(--accent-2-rgb), .38) 92px 95px);
+  opacity: 1;
+  filter: none;
+}
+
+/* ---------- El rojo solo para peligro y errores ---------- */
+.error,
+.campo-error,
+:root[data-tema="oscuro"] .error {
+  color: var(--danger);
+}
+
+.btn.peligro {
+  border-color: rgba(var(--danger-rgb), .7);
+  color: var(--danger);
+}
+
+.btn.peligro:hover {
+  border-color: var(--danger);
+  background: rgba(var(--danger-rgb), .1);
+  box-shadow: 0 0 16px rgba(var(--danger-rgb), .35);
+}
+
+.btn.peligro.lleno {
+  border-color: var(--danger);
+  background: var(--danger-dark);
+  color: #fff;
+}
+
+:root[data-tema="oscuro"] .btn.peligro {
+  border-color: rgba(var(--danger-rgb), .7);
+  color: var(--danger);
+}
+
+:root[data-tema="oscuro"] .btn.peligro.lleno {
+  border-color: var(--danger);
+  background: var(--danger-dark);
+  color: #fff;
+}
+
+.toast.error {
+  border-left-color: var(--danger);
+}
+
+.miles.invalido {
+  border-color: var(--danger);
+}
+
+/* "Eliminar" de las notas, en rojo */
+:root .nota-item .enlace {
+  color: var(--danger);
+}
